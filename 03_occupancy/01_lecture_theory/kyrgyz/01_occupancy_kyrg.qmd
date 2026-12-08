@@ -1,0 +1,1059 @@
+---
+title: Участокторду ээлөөнү моделдөө
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 3-модуль
+mainfont: Arial
+sansfont: Arial
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{arydshln}
+        \usepackage{animate}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: t
+urlcolor: teal
+---
+
+
+## Окуунун натыйжалары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Лекция жана практикалык сабак аяктагандан кийин сиз төмөнкү көндүмдөргө ээ болосуздар:
+
+- Ээлөнүүнү, участокту колдонууну жана аныктоо ыктымалдыгын айырмалоо.
+- Кайталанма изилдөөлөрдү пландоо жана моделдин божомолдорун (жоромолдорун) түшүндүрүү.
+- Аныктоо маалыматтарын, участоктордун жана талдоолордун ковариаттарын талдоо үчүн иретке келтирүү.
+- unmarked пакетин колдонуп, R программасында бир мезгилдүү ээлөө моделдерин тууралоо жана салыштыруу.
+- Жашоо чөйрөсүнүн аныктоо жана ээлөнүү менен байланыштарын чечмелөө.
+- Ээлөнүү божомолдорунун негизинде түрдүн таралуу аймагынын картасын түзүү.
+- Көп мезгилдүү моделдер ээлөнүүдөгү өзгөрүүлөрдү кантип баалай турганын баяндоо.
+
+
+# Аймакка отурукташууну моделдөөгө киришүү
+
+
+
+## Экологияда түрдүн кездешүүсүнүн актуалдуулугу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Кездешүү - кызыгуу жараткан маанилүү абал өзгөрмөсү:
+
+- эгер санын көзөмөлдөө кыйын болсо, иш жүзүндө мүмкүн болгон бирден-бир вариант
+    - логистикалык себептер (мисалы, жетүүгө кыйын аймактар)
+    - методикалык себептер (мисалы, особдорду эсептөө кыйын)
+- көбүнчө түрдүн бар же жок экени эсептин максаты болуп саналат
+    - оорулар
+    - инвазиялар (жат түрлөрдүн киришүүсү)
+    - санын калыбына келтирүү / реинтродукция
+- эгер участокту бир гана «биологиялык бирдик» ээлей алса, сан менен дал келет
+    - особь, көбөйүүчү жуп же үйүрлүү топ
+    - ээленген участоктордун саны - биологиялык бирдиктердин саны
+- түрлөрдүн таралышын жана түрдүк байлыгын баалоонун негизи болуп саналат
+
+
+## Экологиядагы ээлөө моделдерин түзүү эмне үчүн керек?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Ээлөнүүнү моделдөөнүн максаты - түрдүн таралышы жана аны аныктоочу факторлор тууралуу тыянак чыгаруу
+
+- идеалдуу дүйнөдө биз логистикалык регрессияны колдонмокпуз
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.9cm, yshift=1cm] at (current page){
+\includegraphics[height=1.1in]{../../figures/occbook}};
+\end{tikzpicture}
+
+
+## Экологиядагы ээлөө моделдерин түзүү эмне үчүн керек?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Ээлөнүүнү моделдөөнүн максаты - түрдүн таралышы жана аны аныктоочу факторлор тууралуу тыянак чыгаруу
+
+- идеалдуу дүйнөдө биз логистикалык регрессияны колдонмокпуз
+
+- чындыгында маалыматтар өлчөө каталарына дуушар болот
+    - түр чындап бар болсо да, аны аныктай албоо
+    - жалган терс натыйжалар — экологияда кадимки көрүнүш
+    - (жалган оң натыйжалар да маанилүү, бирок сейрек кездешет)
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.9cm, yshift=1cm] at (current page){
+\includegraphics[height=1.1in]{../../figures/occbook}};
+\end{tikzpicture}
+
+
+## Экологиядагы ээлөө моделдерин түзүү эмнеге кере?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Ээлөнүүнү моделдөөнүн максаты - түрдүн таралышы жана аны аныктоочу факторлор тууралуу тыянак чыгаруу
+
+- идеалдуу дүйнөдө биз логистикалык регрессияны колдонмокпуз
+
+- чындыгында маалыматтар өлчөө каталарына дуушар болот
+    - түр чындап бар болсо да, аны аныктай албоо
+    - жалган терс натыйжалар - экологияда кадимки көрүнүш
+    - (жалган оң натыйжалар да маанилүү, бирок сейрек кездешет)
+
+- өлчөө каталарын эске албоо жаңылыш тыянактарга алып келиши мүмкүн
+    - ээлөнүүнүн баасын төмөндөтүү
+    - жашоо чөйрөсү менен байланыштар туура эмес аныкталышы мүмкүн
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.9cm, yshift=1cm] at (current page){
+\includegraphics[height=1.1in]{../../figures/occbook}};
+\end{tikzpicture}
+
+
+## Экологиядагы ээлөө моделдерин түзүү эмнеге керек?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Аймакка отурукташууну моделдөөнүн максаты - түрдүн таралышы жана аны аныктоочу факторлор тууралуу тыянак чыгаруу
+
+- идеалдуу дүйнөдө биз логистикалык регрессияны колдонмокпуз
+
+- чындыгында маалыматтар өлчөө каталарына дуушар болот
+    - түр чындап бар болсо да, аны аныктай албоо
+    - жалган терс натыйжалар - экологияда кадимки көрүнүш
+    - (жалган оң натыйжалар да маанилүү, бирок сейрек кездешет)
+
+- өлчөө каталарын эске албоо жаңылыш тыянактарга алып келиши мүмкүн
+    - отурукташуунун баасын төмөндөтүү
+    - жашоо чөйрөсү менен байланыштар туура эмес аныкталышы мүмкүн
+
+- кездешүү каталар менен катталганда, отурукташууну моделдөө түрдүн таралышын изилдөөдө эсептерди пландоого жана талдоого негиз берет
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.9cm, yshift=1cm] at (current page){
+\includegraphics[height=1.1in]{../../figures/occbook}};
+\end{tikzpicture}
+
+<!-- Otter example: proposed teaching design, not an existing national survey.
+The abundance numbers and logistic relationships below are simulated/assumed
+for illustration, not estimates from Kyrgyzstan. The map is hypothetical.
+The review reports no confirmed otter detections in the Chon-Alai field surveys.
+If every detection history is zero, occupancy and detection cannot be estimated
+separately from those data alone. Explain this verbally.
+-->
+
+
+# Мисал: Борбордук Азиядагы суу кундузу
+
+
+
+## Мисал: Борбордук Азиядагы суу кундузу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{center}
+\includegraphics[width=0.92\textwidth,height=1.6in,keepaspectratio]{../../figures/otter/river-survey.pdf}
+\end{center}
+
+Репрезентативдүү участоктор (сызыктуу трансекттер) изилденди дейли.
+
+- дарыя тармагы: $L=180$ км; изилденген участоктор: $l=9$ км
+- биз $n=6$ ар башка суу кундузун эсептедик дейли
+- камтуу: $p_c=l/L=0.05$
+
+<!-- This is the one-dimensional analogue of the whale strip-sampling expansion:
+length replaces area for a river-associated population. Assume a population
+snapshot, equal site inclusion probabilities, and no double counting. These
+conditions are deliberately idealized; spraint counts are not individual counts.
+-->
+
+
+\scriptsize
+Сүрөттөгү белгилер: «All river sites» - дарыянын бардык участоктору; «Selected shoreline transects» - тандалган жээк трансекттери.
+
+## Мисал: Борбордук Азиядагы суу кундузу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{center}
+\includegraphics[width=0.92\textwidth,height=1.6in,keepaspectratio]{../../figures/otter/river-survey.pdf}
+\end{center}
+
+Репрезентативдүү участоктор (сызыктуу трансекттер) изилденди дейли.
+
+- дарыя тармагы: $L=180$ км; изилденген участоктор: $l=9$ км
+- биз $n=6$ ар башка суу кундузун эсептедик дейли
+- камтуу: $p_c=l/L=0.05$
+
+Талданган аянттардагы эсеп төмөнкүнү берет: $\hat N = \frac{n}{p_c} = \frac{6}{0.05} = 120\text{ суу кундузу}.$
+
+
+## Мисал: Борбордук Азиядагы суу кундузу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{center}
+\includegraphics[width=0.92\textwidth,height=1.6in,keepaspectratio]{../../figures/otter/river-survey.pdf}
+\end{center}
+
+\alert{Ал эми биз байкабай калган особдорчу?}
+
+\vspace{0.25em}
+
+\alert{Тиричилик издери түрдүн бар экенин көрсөтөт, бирок ар башка особдорду санап чыгууга мүмкүнчүлүк бербейт.}
+
+
+## Мисал: таралуу аймагын баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{columns}[T]
+\begin{column}{0.51\textwidth}
+\begin{itemize}
+\item Азырынча санды баалоо маселесин четке коёлу (ага кийинчерээк кайтабыз).
+\item Максат: суу кундузу кайда бар экенин аныктоо жана анын болушуна таасир эткен факторлорду изилдөө.
+\item Ар бир участок үчүн отурукташуу ыктымалдыгын баалап, аны дарыя тармагынын картасына түшүрүү.
+\item Таралуу аймагынын картасын алуу үчүн тандалган босого ыктымалдыгын колдонуу.
+\end{itemize}
+\end{column}
+\begin{column}{0.47\textwidth}
+\includegraphics[width=\textwidth]{../../figures/otter/otter-protocol.jpg}
+\scriptsize Сүрөт: A. Davletbakov.
+\end{column}
+\end{columns}
+
+<!-- Range means seasonal distribution along the river network, not a breeding
+range or a count of territories. One otter can use several sites. The photo is
+an illustration from the protocol, not evidence of an observation in Kyrgyzstan.
+-->
+
+
+## Мисал: туруктуу жээк трансекттери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{center}
+\includegraphics[width=0.92\textwidth,height=1.6in,keepaspectratio]{../../figures/otter/river-survey.pdf}
+\end{center}
+
+\small
+\textbf{Бул жерде участок - трансект - жээк бою изилденүүчү, дарыянын туруктуу 600 метрлик тилкеси.}
+
+Мисал: ар кандай куйма дарыялардан 60 участок тандалган. Ошол эле участоктор 3–4 жуманын ичинде, болжол менен бир жума аралык менен, бирдей эсеп күч-аракети менен 3 жолу барып изилденет.
+
+
+## Мисал: ар бир участокту изилдөөбү же тандалма бөлүгүнбү?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\small
+Изилдөө аймагын бардык дарыя участоктору катары аныктайлы, мурда маалымат болбогон участокторду кошо алганда.
+
+\scriptsize
+
+| Изилдөөнүн камтылышы | Иш тартиби |
+| :------------------- | :-------------------------------------------- |
+| Ар бир участок, кайталанма талдоолор менен | 1. Ар бир участокто суу кундузун бир нече жолу изилдөө. 2. Аныктоо ыктымалдыгын баалап, ар бир участокту изилдөө тарыхы боюнча аны колдонуу ыктымалдыгынын картасын түзүү. |
+| Репрезентативдүү тандалма бөлүк, кайталанма талдоолор менен | 1. Тандалган участоктордо суу кундузун бир нече жолу изилдөө. 2. Аныктоо ыктымалдыгын эске алуу менен отурукташуунун жашоо чөйрөсү менен байланышын баалоо. 3. Изилденбеген участоктордун отурукташуусун божомолдоо үчүн бул байланышты жашоо чөйрөлөрүнүн карталарына колдонуу. |
+
+\scriptsize
+Бүт тармак боюнча божомолдоо ар бир участоктун жашоо чөйрөсү тууралуу маалыматтарды талап кылат; аларды спутник сүрөттөрүнөн же болгон карталардан алууга болот. Жашоо чөйрөсүнүн шарттары изилдөө тандалмасында көрсөтүлбөгөн жерлерде божомолдор ишенимсиз.
+
+<!-- Full coverage removes spatial sampling gaps, not observation error.
+A habitat-based psi map describes modeled probabilities; at surveyed sites,
+detection histories can additionally inform conditional probabilities of use.
+A design-based regional occupancy estimate does not itself locate occupied
+unsurveyed sites. Mapping them requires a predictive model and covariates.
+Extrapolation to unsampled catchments assumes relationships transfer; extrapolation
+outside the sampled habitat range needs particular caution and validation.
+-->
+
+<!-- The 60 sites, 600 m length, and three visits are teaching choices, not
+validated prescriptions. Pilot work should assess detection, access, spacing,
+and timing. Choose a locally feasible short period of reasonably stable flow
+and site use; do not combine summer and winter as single-season repeats.
+Otter movements can correlate adjacent sites: non-overlap does not establish
+independence. Spread sites across tributaries and assess remaining dependence.
+-->
+
+
+## Мисал: отурукташуубу же участокту колдонуубу?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+- Отурукташуу: участоктун изилдөө мезгилинин бүтүндөй узактыгында отурукташуу ыктымалдыгы; анын отурукташкан/отурукташпаган абалы туруктуу бойдон калат.
+- Участокту колдонуу: жаныбарлар чоңураак жеке жашоо аймагынын ичиндеги кичинекей участоктордун чегинде жылып жүргөндө ылайыктуураак түшүндүрмө; бул биздин трансекттер боюнча суу кундузунда да болушу мүмкүн.
+
+\begin{center}
+\includegraphics[width=0.92\textwidth,height=1.6in,keepaspectratio]{../../figures/otter/occupancy-site-use.pdf}
+\end{center}
+
+Үч участок тең колдонулат, бирок суу кундузу алардын ар биринде дайыма боло бербейт.
+
+Биздин карта туруктуу катышууну эмес, участокторду колдонууну чагылдырат.
+
+<!-- Speaker notes:
+The red dots show animal locations, not detections or detection histories.
+For sign surveys, signs may remain after an otter leaves. Detection therefore
+includes sign availability and the observer finding and identifying those signs.
+A use interpretation is appropriate for temporary movements under suitable
+assumptions (e.g. random availability between visits conditional on modeled
+covariates); it is not a general solution to closure violations or correlated
+movement. Site size and survey duration determine the meaning of the estimate.
+Occupancy is a species-level state, not a requirement that the same individual
+remain at the site. Small-site use is not the fraction of time spent there.
+Sources: MacKenzie et al., Occupancy Models to Study Wildlife (USGS, 2005),
+https://pubs.usgs.gov/fs/2005/3096/fs20053096.pdf;
+Rota et al. (2009), Occupancy estimation and the closure assumption,
+https://doi.org/10.1111/j.1365-2664.2009.01734.x.
+-->
+
+
+\scriptsize
+Сүрөттөгү белгилер: «Visit 1, 2, 3» — 1-, 2-, 3-баруу; «Site 1, 2, 3» — 1-, 2-, 3-участок.
+
+## Мисал: отурукташууга жана аныктоого таасир этүүчү факторлор
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+\small
+\begin{itemize}
+\item Гипотеза: дарыянын жээгинде өскөн өсүмдүктөр жакшы өнүккөн участоктор көбүрөөк ыктымалдык менен колдонулат.
+\item Гипотеза: жакындагы суунун жогорку деңгээли издерди жууп кетип, аныктоо ыктымалдыгын төмөндөтөт.
+\item Ар бир участокто жээкте өскөн өсүмдүктөрүнүн капталышын (\%) жана ар бир талдоо үчүн мурунку жумадагы суунун деңгээли жогору болгон күндөрдүн санын каттоо.
+\item Тастыкталган жаңы издерди 1 катары; тастыкталган издер табылбаган аяктаган издөөнү 0 катары каттоо.
+\end{itemize}
+\end{column}
+\begin{column}{0.42\textwidth}
+\includegraphics[width=\textwidth]{../../figures/otter/tracks-protocol.png}
+\scriptsize Сүрөт: A. Davletbakov.
+\end{column}
+\end{columns}
+
+<!-- Record sign location and freshness using a consistent field definition;
+photograph and map signs to avoid recounting the same persistent evidence.
+Freshness and identification require training. Keep uncertain evidence flagged
+for review, and do not accept feeding remains alone as confirmed otter signs.
+Use cameras or expert review to resolve identification where feasible.
+The model assumes stable site use during the window and conditionally
+independent detections. Calling occupancy 'use' does not remove those assumptions.
+-->
+
+
+## Мисал: отурукташууга жана аныктоого таасир этүүчү факторлор
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+- Отурукташуу жээк өсүмдүктөрүнүн көбөйүшү менен өсөт.
+- Аныктоо ыктымалдыгы суунун жакындагы жогорку деңгээлинде төмөндөйт.
+
+\begin{center}
+\includegraphics[width=0.92\textwidth,height=1.25in,keepaspectratio]{../../figures/otter/relationships.pdf}
+\end{center}
+
+Бүт тармак боюнча $\psi$ божомолдоо үчүн жашоо чөйрөсү менен байланышты колдонобуз; аныктоо модели изилдөө маалыматтарындагы байкалбай калган издерди эске алат.
+
+<!-- Speaker note: these are simulated/assumed logistic relationships, not
+fitted findings. They illustrate the hypotheses on the preceding slide.
+No inference about local otter occupancy can be drawn from these curves.
+Reproduce both figures with: Rscript 03_occupancy/code/otter/figures.R (from repo root).
+-->
+
+
+\scriptsize
+Графиктердеги белгилер: «Site-use probability ($\psi$)» - участокту колдонуу ыктымалдыгы ($\psi$); «Riparian cover (%)» - жээк өсүмдүктөрүнүн капталышы (%); «Detection probability (p)» - аныктоо ыктымалдыгы (p); «High-flow days in preceding week» - мурунку жумадагы суунун деңгээли жогору болгон күндөр.
+
+## Мисал: отурукташуу ыктымалдыктарынан таралуу картасына
+
+\scriptsize
+\setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{center}
+\includegraphics[width=0.92\textwidth,height=1.0in,keepaspectratio]{../../figures/otter/range-map.pdf}
+\end{center}
+
+Мүмкүн болгон иш-аракеттердин ирети:
+
+1. Ар бир участок үчүн анын жээкте өскөн өсүмдүктөрү боюнча $\hat\psi_i$ божомолдоо.
+2. Таралуу аймагын аныктоо үчүн босого маанисин тандоо, мисалы 0,5.
+3. Картага түшүрүлүүчү аймакка $\hat\psi_i$ босого маанисинен жогору болгон участокторду киргизүү.
+
+\scriptsize
+Босого мааниси картага түшүрүлгөн аянтты өзгөртөт. Таралуу аймагынын чеги менен бирге ыктымалдыктар картасын жана анын белгисиздигин ар дайым сактаңыз.
+
+<!-- Speaker note: both maps use simulated/assumed relationships, not local
+estimates. The 0.5 threshold is illustrative, not a biologically established
+boundary or a validated classification rule. Select a threshold appropriate to
+monitoring objectives and assess sensitivity and predictive performance.
+Below-threshold sites are not confirmed absences. This is seasonal predicted
+range within the defined river network, not the species' complete national range.
+The schematic omits uncertainty for readability; a fitted analysis should map it.
+-->
+
+
+\scriptsize
+Сүрөттөгү белгилер: «Occupancy probability» - ээлөнүү ыктымалдыгы; «Mapped range: probability >= 0.5» - картага түшүрүлгөн аймак: ыктымалдык ≥ 0,5; «Included» - киргизилген; «Below threshold» - босогодон төмөн.
+
+## Мисал: учурдагы протоколду колдонуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Учурдагы протокол отурукташууну моделдөө үчүн маалымат бере алат. Эмнелерди эске алуу керек:
+
+- Жашоо чөйрөсүнүн ковариаттары менен камтуу: бардык дарыя участокторун жана алардын жээкте өскөн өсүмдүктөрүн картага түшүрүү керек; изилденүүчү участоктордун репрезентативдүүлүгүн камсыз кылуу.
+- Мезгил ичиндеги кайталоолорду колдонуу: бардык участокторго белгиленген график боюнча баруу; жайкы жана кышкы изилдөөлөр - ар башка мезгилдер.
+- Жазуулардын толуктугун камсыз кылуу: участоктун идентификаторун, баруунун номерин, трансекттин узундугун, спутник сүрөттөрүнөн алынбаган жашоо чөйрөсүнүн каалаган ковариаттарын (мисалы, суу агымынын шарттарын) көрсөтүү; аныкталбагандарды (0) жана өткөрүлүп жиберилген барууларды (NA) каттоо.
+- Аныктоо ыктымалдыгын жогорулатуу: байкоочуларды суу кундузунун жана норканын издерин айырмалоого үйрөтүү; издерди сүрөткө тартуу жана талдоолордун ортосунда туруктуу издерди кайра эсептөөдөн качуу.
+- Маалымат булактарын бириктирүү: жээк сызыгын изилдөө, фотокапкандар, сурамжылоолор (интервью).
+
+
+# Маалыматтарга жана эсептерди пландоого талаптар
+
+
+
+## Отурукташуу тууралуу маалыматтар кантип чогултулат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Аймак боюнча тыянак чыгаруу үчүн мейкиндиктик репликациясы жана кайталанма талдоолордун планы:
+
+- изилдөө аймагын аныктоо
+- $p$ баалоо үчүн кайталанма талдоолор
+- «участок × талдоо» маалымат түзүмү
+- абалдар жарым-жартылай байкалат
+- $\psi$ тууралуу тыянак чыгаруу үчүн $p$ баалоо
+
+<!-- \begin{tikzpicture}[remember picture, overlay] -->
+<!-- \node[xshift=3cm, yshift=1cm] at (current page){ -->
+<!-- \includegraphics[height=1.3in]{../figures/mpdesign_occ}}; -->
+<!-- \end{tikzpicture} -->
+
+
+## Отурукташуу тууралуу маалыматтар кантип чогултулат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Аймак боюнча тыянак чыгаруу үчүн мейкиндиктик репликациясы жана кайталанма талдоолордун планы:
+
+- изилдөө аймагын аныктоо
+- изилденүүчү участокторду аныктоо
+- $p$ баалоо үчүн кайталанма талдоолор
+- «участок × талдоо» маалымат түзүмү
+- абалдар жарым-жартылай байкалат
+- $\psi$ тууралуу тыянак чыгаруу үчүн $p$ баалоо
+
+Белгилөөлөр:
+
+- $p$ - түр бар болгондо бир талдоо учурунда аны аныктоо ыктымалдыгы
+- $\psi$ - участоктун ээленүү ыктымалдыгы (же ээленген участоктордун үлүшү)
+- $y_{ij}$ - «участок × баруу» бинардык аныктоо маалыматтары
+    - $i=1,\ldots,M$ участок ($M$ - участоктордун саны)
+    - $j=1,\ldots,J$ баруу ($J$ - талдоолордун саны)
+
+<!-- \begin{tikzpicture}[remember picture, overlay] -->
+<!-- \node[xshift=3cm, yshift=1cm] at (current page){ -->
+<!-- \includegraphics[height=1.3in]{../figures/mpdesign_occ}}; -->
+<!-- \end{tikzpicture} -->
+
+
+## Талдоо тууралуу маалыматтар кантип чогултулат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Аймак боюнча тыянак чыгаруу үчүн мейкиндиктик репликациясы жана кайталанма талдоолордун планы:
+
+- изилдөө аймагын аныктоо
+- изилденүүчү участокторду аныктоо
+- $p$ баалоо үчүн кайталанма талдоолор
+- «участок × талдоо» маалымат түзүмү
+- абалдар жарым-жартылай байкалат
+- $\psi$ тууралуу тыянак чыгаруу үчүн $p$ баалоо
+
+Белгилөөлөр:
+
+- $y_{ij}$ - бинардык аныктоо маалыматтары
+    - $i=1,\ldots,M$ участок
+    - $j=1,\ldots,J$ баруу
+    - мисалы, $M=10$, $J=3$
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3cm, yshift=-0.5cm,draw=black,rounded corners=3pt,thick] at (current page){
+\scalebox{0.9}{
+\begin{tabular}{l|c c c|c}
+Участок & 1 & 2 & 3 & $\sum y$ \\ \hline
+1-участок & 0 & 0 & 0 & 0 \\
+2-участок & 0 & 0 & 0 & 0 \\
+3-участок & 0 & 1 & 0 & 1 \\
+4-участок & 1 & 1 & 0 & 2 \\
+5-участок & 0 & 0 & 1 & 1 \\
+6-участок & 0 & 0 & 0 & 0 \\
+7-участок & 0 & 1 & 0 & 1 \\
+8-участок & 0 & 1 & 0 & 1 \\
+9-участок & 0 & 0 & 1 & 1 \\
+10-участок & 0 & 1 & 1 & 2 \\
+\end{tabular}}};
+\end{tikzpicture}
+
+
+## Отурукташуу тууралуу маалыматтар кантип чогултулат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+«Участоктор» аныкталгандан кийин аныктоо/аныктабоо маалыматтарын ар кандай жакшы иштелип чыккан ыкмалар жана технологиялар менен чогултууга болот:
+
+- фотокапкандар
+- аудиожазуулар
+- тиричилик издерин эсептөө
+- авиаэсептер
+- учкучсуз учактар (дрондор)
+- жүн капкандары
+- сурамжылоолор (интервью)
+- …балким, башка ыкмалар да бар
+
+\vspace{0.25em}
+
+Ар бир ыкма жок дегенде түрдүн аныкталганын көрсөтөт, бирок особдорду жекече таанууга да мүмкүнчүлүк бериши мүмкүн. Биз таанылбаган (белгиленбеген) популяцияларга көңүл бурабыз.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.5cm, yshift=0.3cm] at (current page){
+\includegraphics[height=1.2in]{../../figures/bears}};
+\node[xshift=0.1cm, yshift=0.3cm] at (current page){
+\includegraphics[height=1.2in]{../../figures/camtrap}};
+\node[xshift=4.5cm, yshift=-1.5cm] at (current page){\small \textit{\textcolor{gray}{Сүрөт: Cat Sun}}};
+\end{tikzpicture}
+
+
+## Отурукташууну изилдөөлөрүн пландоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Ийгиликтүү изилдөө планы $\psi$ жана $p$ ишенимдүү бааларын берүү ыктымалдыгы жогору
+
+- кокустан/репрезентативдүү тандалган көп участок ($\psi$ баалоого маалымат берет)
+- көп эсеп талдоо (жок дегенде участоктордун бир бөлүгүндө) ($p$ баалоого маалымат берет)
+- ээлөө моделинин божомолдорун сактоо ($\psi$ жана $p$ экөөнү тең баалоо үчүн зарыл)
+
+
+## Отурукташууну изилдөөнү пландоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Ийгиликтүү изилдөө планы $\psi$ жана $p$ ишенимдүү бааларын берүү ыктымалдыгы жогору
+
+- кокустан/репрезентативдүү тандалган көп участок ($\psi$ баалоого маалымат берет)
+- көп эсептик талдоолор (жок дегенде участоктордун бир бөлүгүндө) ($p$ баалоого маалымат берет)
+- отурукташуу моделинин божомолдорун сактоо ($\psi$ жана $p$ экөөнү тең баалоо үчүн зарыл)
+
+Табигый түрдө суроолор пайда болот:
+
+- канча участок керек?
+- канча баруу керек?
+- компромисс: азыраак талдоосу бар көбүрөөк участокпу же көбүрөөк талдоосу бар азыраак участокпу?
+
+\alert{Жооп түргө, системага жана изилдөөнүн максатына жараша болот; аны имитациялык моделдөө аркылуу аныктоо эң жакшы.}$^{2}$
+
+\vspace{0.25em}
+
+\footnotetext[2]{Kéry \& Royle (2015). Applied Hierarchical Modeling in Ecology: Analysis of distribution, abundance and species richness in R and BUGS: Volume 1: Prelude and Static Models. Academic Press.}
+
+
+# Моделдин формулировкасы жана параметрлерди баалоо
+
+
+
+## Отурукташуу моделинин божомолдору
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+1 - \alert{Жабыктык}: 
+
+- отурукташуу абалы изилдөөнүн бүткүл мезгилинде өзгөрбөйт
+- эгер бузуулар кокустук жана сейрек болсо, тыянактар туруктуу
+- божомол бузулганда натыйжаны отурукташууну эмес, колдонуу ыктымалдыгы катары чечмелөө
+
+
+## Отурукташуу моделинин божомолдору
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\textcolor{gray}{1 - Жабыктык: отурукташуу абалы өзгөрбөйт}
+
+2 - \alert{Жалган оң каталардын жоктугу}: 
+
+- ээленбеген/колдонулбаган участоктордо аныктоолордун жоктугу
+    - түрдү туура эмес аныктоо
+    - байкоочунун квалификациясы
+- бузуу отурукташуунун баасынын күчтүү жылышына алып келет
+    - идентификацияда кандайдыр бир белгисиздик бар байкоолорду чыгарып салуу
+    - күмөндүү аныктоолорду аныктоонун жоктугу катары кароо
+    - жалган оң каталарды эске алган моделдерди колдонуу
+    
+
+## Отурукташуу моделинин божомолдору
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\textcolor{gray}{1 - Жабыктык: отурукташуу абалы өзгөрбөйт}
+
+\textcolor{gray}{2 - Жалган оң каталардын жоктугу: аныктоо катасыз ишке ашат}
+
+3 - \alert{Көз карандысыздык (отурукташуунун жана аныктоонун)}: 
+
+- бир участоктун отурукташуусу башка участоктун отурукташуусунан көз каранды эмес
+- бир участоктогу аныктоо башка участоктогу аныктоодон көз каранды эмес
+- бир талдоодогу аныктоо башка талдоодогу аныктоодон көз каранды эмес
+- бузуулар мейкиндиктик автокорреляцияга жана натыйжада баалардын жылышына алып келет
+
+
+## Отурукташуу моделинин божомолдору
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\textcolor{gray}{1 - Жабыктык: отурукташуу абалы өзгөрбөйт}
+
+\textcolor{gray}{2 - Жалган оң каталардын жоктугу: аныктоо катасыз ишке ашат}
+
+\textcolor{gray}{3 - Көз карандысыздык: эске алынбаган мейкиндиктик автокорреляциянын жоктугу}
+
+4 - \alert{Аныктоонун бир тектүүлүгү}: 
+
+- аныктоо ыктымалдыгында эске алынбаган бир тегиздиктин жоктугу
+- бузуу отурукташуунун баасынын күчтүү терс жылышына алып келет
+
+
+## Отурукташуу моделинин божомолдору
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\textcolor{gray}{1 - Жабыктык: отурукташуу абалы өзгөрбөйт}
+
+\textcolor{gray}{2 - Жалган оң каталардын жоктугу: аныктоо катасыз ишке ашат}
+
+\textcolor{gray}{3 - Көз карандысыздык: эске алынбаган мейкиндиктик автокорреляциянын жоктугу}
+
+\textcolor{gray}{4 - Аныктоонун бир тектүүлүгү: $p$ өзгөрүүсү модель тарабынан эске алынган}
+
+5 - \alert{Параметрдик божомолдор}: 
+
+- Бернулли/биномдук бөлүштүрүүлөр изилденүүчү түр/система үчүн акылга сыярлык жакындатуу болуп саналат
+
+
+
+## Отурукташуу моделинин божомолдору
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+1 - \alert{Жабыктык}: отурукташуу абалы өзгөрбөйт
+
+2 - \alert{Жалган оң каталардын жоктугу}: аныктоо катасыз ишке ашат
+
+3 - \alert{Көз карандысыздык}: эске алынбаган мейкиндиктик автокорреляциянын жоктугу
+
+4 - \alert{Аныктоонун бир тектүүлүгү}: $p$ өзгөрүүсү модель тарабынан эске алынган
+
+5 - \alert{Параметрдик божомолдор}: статистикалык бөлүштүрүүлөр акылга сыярлык
+
+\vspace{0.25em}
+Божомолдорду төмөнкүлөр аркылуу камсыз кылууга болот:
+
+- жакшы изилдөө планы
+- түрдү/системаны билүү
+- байкоочуларды окутуу жана маалымат чогултуу протоколдору
+
+
+
+## Отурукташуу тууралуу маалыматтар кантип моделденет
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\alert{Отурукташуунун иерархиялык моделдери - бул төмөнкүлөрдү камтыган ырааттуу моделдер:}
+
+- отурукташуу үчүн субмодель (чыныгы абал)
+- жеткилең эмес маалыматтар үчүн субмодель (байкоолор)
+- байкоолордун субмодели чыныгы абалдын шартында түзүлөт
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.8cm] at (current page){
+\includegraphics[height=1.2in]{../../figures/mpdesign_occ2}};
+\end{tikzpicture}
+
+
+\vspace{1.3in}
+
+\scriptsize
+Сүрөттөгү белгилер: «Measurement process» - өлчөө процесси; «Observations» - байкоолор; «Inference» - тыянак чыгаруу.
+
+## Отурукташуунун иерархиялык модели
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Отурукташуунун иерархиялык моделинин сүрөттөлүшү (бөлүштүрүүлөр түрүндө)
+
+\underline{Абал модели}:
+
+- стандарттык логистикалык регрессия (мисалы, участок деңгээлиндеги ковариаттар)
+- бизде болушун каалаган маалыматтар үчүн модель
+- участок деңгээлиндеги модель ($i$)
+$$z_i \sim \mbox{Bernoulli}(\psi_i)$$
+$$\mbox{logit}(\psi_i) = \beta_{0} + \beta_{1}x_{i1} + \beta_{2}x_{i2} + \cdots$$
+\vspace{0.25em}
+
+- $\log(\frac{\psi_i}{1-\psi_i})$
+
+
+## Отурукташуунун иерархиялык модели
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Отурукташуунун иерархиялык моделинин сүрөттөлүшү (бөлүштүрүүлөр түрүндө)
+
+\underline{Байкоолор модели}:
+
+- дагы бир логистикалык регрессия (башкача айтканда, участок жана баруу деңгээлиндеги ковариаттар)
+- бизде болгон жеткилең эмес маалыматтар үчүн модель
+- жашыруун (латенттик) абал менен шарттуу түрдө байланышкан
+- «участок–баруу» деңгээлиндеги модель ($ij$)
+$$y_{ij}|z_i \sim \mbox{Bernoulli}(p_{ij}z_{i})$$
+$$\mbox{logit}(p_{ij}) = \alpha_{0} + \alpha_{1}x_{ij1} + \alpha_{2}x_{ij2} + \cdots$$
+
+
+## $\psi_i$ жана $p$ (жана башка параметрлерди) баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Маалыматтарды чогултуп, моделди берип жана тиешелүү ыктымалдык функциясын аныктап, моделди маалыматтарга максималдуу ыктымалдык ыкмасы менен тууралай алабыз:
+
+- Максималдуу ыктымалдык процедурасы колдо болгон маалыматтар боюнча параметрлердин эң ыктымал маанилерин табат
+    - $\psi$ жана $p$ үчүн максималдуу ыктымалдык баалары (МЫБ)
+    - тиешелүү стандарттык каталарды (СК) баалоо
+    - тиешелүү ишеним интервалдарын (ИИ) баалоо
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2cm] at (current page){
+\includegraphics[height=1.3in]{../../figures/mle}};
+\node[xshift=0cm, yshift=-4cm] at (current page){
+\footnotesize \textcolor{gray}{Barata et al. (2017). Scientific Reports}};
+\end{tikzpicture}
+
+
+\scriptsize
+Сүрөттөгү белгилер: «Estimated $\psi$» - бааланган $\psi$; «Estimated p» - бааланган p.
+
+## $\psi_i$ жана $p$ (жана башка параметрлерди) баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Маалыматтарды чогултуп, моделди берип жана тиешелүү ыктымалдык функциясын аныктап, моделди маалыматтарга максималдуу ыктымалдык ыкмасы менен тууралай алабыз:
+
+- Максималдуу ыктымалдык процедурасы колдо болгон маалыматтар боюнча параметрлердин эң ыктымал маанилерин табат
+    - $\psi$ жана $p$ үчүн максималдуу ыктымалдык баалары (МЫБ)
+    - тиешелүү стандарттык каталарды (СК) баалоо
+    - тиешелүү ишеним интервалдарын (ИИ) баалоо
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.8cm] at (current page){
+\includegraphics[height=1.5in]{../../figures/snek}};
+\node[xshift=0cm, yshift=-4cm] at (current page){
+\footnotesize \textcolor{gray}{Bauder et al. (2017). Journal of Herpetology}};
+\end{tikzpicture}
+
+
+## $\psi_i$ жана $p$ (жана башка параметрлерди) баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Маалыматтарды чогултуп, моделди берип жана тиешелүү ыктымалдык функциясын аныктап, моделди маалыматтарга максималдуу ыктымалдык ыкмасы менен тууралай алабыз:
+
+- Максималдуу ыктымалдык процедурасы колдо болгон маалыматтар боюнча параметрлердин эң ыктымал маанилерин табат
+    - $\psi$ жана $p$ үчүн максималдуу ыктымалдык баалары (МЫБ)
+    - тиешелүү стандарттык каталарды (СК) баалоо
+    - тиешелүү ишеним интервалдарын (ИИ) баалоо
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.8cm] at (current page){
+\includegraphics[height=1.5in]{../../figures/chickadee_det}};
+\node[xshift=0cm, yshift=-4cm] at (current page){
+\footnotesize \textcolor{gray}{Johnston et al. (2018). Methods in Ecology and Evolution}};
+\end{tikzpicture}
+
+
+
+## $\psi_i$ жана $p$ (жана башка параметрлерди) баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Маалыматтарды чогултуп, моделди берип жана тиешелүү ыктымалдык функциясын аныктап, моделди маалыматтарга максималдуу ыктымалдык ыкмасы менен тууралай алабыз:
+
+- Максималдуу ыктымалдык процедурасы колдо болгон маалыматтар боюнча параметрлердин эң ыктымал маанилерин табат
+    - $\psi$ жана $p$ үчүн максималдуу ыктымалдык баалары (МЫБ)
+    - тиешелүү стандарттык каталарды (СК) баалоо
+    - тиешелүү ишеним интервалдарын (ИИ) баалоо
+- Бул үчүн биз unmarked2 пакетин колдонобуз, бирок башка варианттар да бар
+    - мисалы, PRESENCE - Windows үчүн өзүнчө программа
+    - мисалы, Program MARK - Windows үчүн өзүнчө программа
+    - мисалы, RMark - MARK негизинде түзүлгөн R пакети
+
+\footnotetext[4]{Fiske \& Chandler (2011). `Unmarked`: an `R` package for fitting hierarchical models of wildlife occurrence and abundance. Journal of statistical software.}
+
+
+
+# Убакыттын өтүшү менен болгон өзгөрүүлөрдү мониторингдөө
+
+
+
+## Көп мезгилдүү отурукташуу: таралуу аймагы өзгөрүп жатабы?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+Бир мезгилдүү модель түрдүн бир изилдөө мезгилинин ичинде кайда кездешерин сүрөттөйт. Көп мезгилдүү отурукташуу модели бул мезгилдерди убакыт боюнча байланыштырат.
+
+Суу кундузун мониторингдөөгө карата биз мындай суроо бере алмакпыз:
+
+- Жылдан жылга дарыянын көбүрөөк же азыраак участоктору колдонулуп жатабы?
+- Участокторду колдонуу кайда көбөйүп, сакталып же азайып жатат?
+- Өзгөрүүлөр жээктеги жашоо чөйрөлөрүнүн калыбына келиши же начарлашы менен байланыштуубу?
+
+\vspace{0.25em}
+
+\alert{Аныктоолордун азайышы колдонулган участоктордун санынын кыскарышын, аныктоонун начарлашын же экөөнү тең билдириши мүмкүн.}
+
+<!-- Introductory extension only; fitting multi-season models is not part of
+this practical. Source: MacKenzie et al. (2003), Estimating site occupancy,
+colonization, and local extinction when a species is detected imperfectly.
+Ecology 84: 2200--2207. https://doi.org/10.1890/02-3090
+-->
+
+
+## Мезгил ичиндеги кайталанма баруулар; убакыт боюнча кайталанма мезгилдер
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\year in {0/1-жыл,3.7/2-жыл,7.4/3-жыл} {
+  \node[font=\bfseries] at (\x+1,1.1) {\year};
+  \draw[rounded corners,draw=bl,fill=bl!5] (\x,0) rectangle (\x+2,0.75);
+  \node[font=\small] at (\x+1,0.38) {1, 2, 3-талдоо};
+}
+\draw[->,thick] (2.15,0.38) -- (3.55,0.38);
+\draw[->,thick] (5.85,0.38) -- (7.25,0.38);
+\end{tikzpicture}
+\end{center}
+
+- Ар жылы ошол эле участокторго салыштырууга боло турган кыска мезгилде баруу.
+- Мезгил ичинде: кайталанма талдоолор аныктоо ыктымалдыгын баалоого мүмкүндүк берет; отурукташуу же участокторду колдонуу көрүнүшү туруктуу деп эсептелет.
+- Мезгилдердин ортосунда: участоктор ээленип калышы же ээленбей калышы мүмкүн.
+- Жыл сайын жашоо чөйрөсүнүн өзгөрүүлөрүн, эсеп күч-аракетин жана изилдөө жүргүзүү шарттарын каттоо.
+
+\vspace{0.25em}
+
+Өткөрүлүп жиберилген баруу - бул аныктабоо эмес, жетишпеген маалымат.
+
+<!-- Three visits per season are an illustration, not a universal minimum or
+power recommendation. Replication should be selected using pilot information.
+For small otter sites the stable-use interpretation and movement assumptions
+still apply within each season. Repeating comparable calendar windows helps
+separate interannual changes from regular seasonal movement.
+-->
+
+
+## Мезгилдердин ортосунда эмне өзгөрөт?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+\scriptsize
+Модель баштапкы отурукташууну, колонизацияны, локалдык жоголууну жана аныктоо ыктымалдыгын баалайт.
+
+| Бир мезгилдеги участок | Кийинки мезгилдеги участок | Процесс |
+| :--------------------- | :------------------------ | :-------------------------- |
+| Отурукташкан эмес | Отурукташкан | Колонизация ($\gamma$) |
+| Отурукташкан | Отурукташкан эмес | Локалдык жоголуу ($\varepsilon$) |
+| Отурукташкан | Отурукташкан | Отурукташуунун сакталышы ($1-\varepsilon$) |
+| Отурукташкан эмес | Отурукташкан эмес | Отурукташпаган бойдон калат ($1-\gamma$) |
+
+\vspace{0.25em}
+
+Суу кундузунун жашоо участокторуна карата бул категориялар участокторду колдонуунун пайда болушун жана жоголушун сүрөттөйт. Бул учурда локалдык жоголуу сөзсүз эле особдун өлүмүн билдирбейт.
+
+Чыныгы абалдар жашыруун: модель байкалбай калган аныктоолорду эске алып, кайталанма изилдөөлөрдүн маалыматтары боюнча алардын ортосундагы өтүүлөрдү баалайт.
+
+<!-- Gamma is conditional on a site being unoccupied in the previous season;
+epsilon is conditional on previous occupancy. For site-use models, transitions
+need not represent biological recruitment, death, or permanent range shifts.
+Standard dynamic models link latent states between seasons; they do not simply
+count changes in the observed detection/nondetection records.
+-->
+
+
+## Кайталанма изилдөөлөрдөн таралуу аймагынын өзгөрүүлөрүнө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+
+- Ар бир мезгил үчүн отурукташуу ыктымалдыктарын алардын белгисиздиги менен бирге баалоо.
+- Участокторду колдонуу кайда көбөйүп, сакталып же азайып жатканын картага түшүрүү.
+- Пайда болуу жана жоголууларды жашоо чөйрөсүнүн шарттары же алардын өзгөрүүлөрү менен байланыштыруу.
+- Аныктоо ыктымалдыгы изилдөө шарттарына жараша жана мезгилдердин ортосунда өзгөрүшү мүмкүн экенин эске алуу.
+
+\vspace{0.25em}
+
+Таралуу аймагынын карталарын салыштырууга мүмкүн болушу үчүн ошол эле участокторду, мейкиндик масштабын жана босого маанисин колдонуңуз. Ыктымалдыктардын жана алардын белгисиздигинин, ошондой эле картага түшүрүлгөн чектин өзгөрүүлөрүн талдаңыз.
+
+\vspace{0.25em}
+
+\alert{Учурдагы жылы участокто аныктоолордун жоктугу бул участок таралуу аймагынан чыгып калды дегенди автоматтык түрдө билдирбейт.}
+
+<!-- Example to discuss: history 101 in year 1 followed by 000 in year 2
+could reflect loss of site use or continued use with missed detections.
+Predictions at unsurveyed sites require habitat covariates for the appropriate
+seasons and supported models for initial occupancy and transitions. Observational
+associations with habitat restoration do not on their own establish causation.
+A fixed threshold improves comparability but is not evidence of a true boundary.
+-->
+

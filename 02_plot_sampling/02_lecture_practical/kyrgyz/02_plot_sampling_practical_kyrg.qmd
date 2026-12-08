@@ -1,0 +1,745 @@
+---
+title: Үлгү аянтчалары боюнча эсеп - практикалык модуль
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 2-модуль
+mainfont: Arial
+sansfont: Arial
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{arydshln}
+        \usepackage{animate}
+        \usepackage{tikz}
+        \usetikzlibrary{arrows.meta,calc,positioning}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        \newcommand{\surveygrid}{%
+          \draw[step=1,gray!55,thin] (0,0) grid (5,5);
+          \draw[thick] (0,0) rectangle (5,5);}
+        \newcommand{\plotnumbers}{%
+          \foreach \row in {0,...,4}{\foreach \col in {0,...,4}{%
+            \pgfmathtruncatemacro{\plotid}{5*\row+\col+1}
+            \node[font=\scriptsize,anchor=north west,text=gray!80!black]
+              at (\col+0.06,4.97-\row) {\plotid};}}}
+        \newcommand{\sampleplots}{%
+          \foreach \x/\y in {3/4,0/3,1/2,3/2,0/0}{%
+            \fill[bl!14] (\x,\y) rectangle +(1,1);
+            \draw[bl,thick] (\x,\y) rectangle +(1,1);}}
+        \newcommand{\countplotnumbers}{%
+          \foreach \row in {0,...,4}{\foreach \col in {0,...,4}{%
+            \pgfmathtruncatemacro{\plotid}{5*\row+\col+1}
+            \node[font=\scriptsize,anchor=south west,text=gray!80!black]
+              at (\col+0.06,4.03-\row) {\plotid};}}}
+        \newcommand{\sampletrees}{%
+          \foreach \x/\y in {3.3/4.65,3.65/4.3,0.3/3.65,0.65/3.3,1.5/2.4,3.5/2.4}{%
+            \fill[bl] (\x,\y) circle (0.07);}}
+        \newcommand{\othertrees}{%
+          \foreach \x/\y in {0.35/4.65,2.35/4.5,4.4/4.55,
+            1.4/3.5,2.3/3.6,2.65/3.25,3.4/3.5,4.5/3.4,
+            0.4/2.5,2.4/2.4,4.6/2.45,
+            0.3/1.7,0.6/1.3,1.45/1.4,2.45/1.5,3.5/1.4,4.5/1.5,
+            1.45/0.45,2.25/0.65,2.55/0.45,2.75/0.2,
+            3.2/0.7,3.55/0.75,3.35/0.4,3.75/0.4,3.55/0.15,4.55/0.4}{%
+            \fill[gray!65] (\x,\y) circle (0.07);}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: t
+urlcolor: teal
+---
+
+## 1. Эмнени баалай турганыңызды аныктаңыз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\small
+
+**Тапшырма:** картага түшүрүлгөн аймактагы өсүп жаткан арча дарактарынын санын баалоо.
+
+\vspace{0.35em}
+
+- Эмнени «дарак» деп эсептөө керектигин алдын ала макулдашыңыз: түрү, эң аз өлчөмү ж.б.
+- Үлгү аянтчаларын тандоодон мурда изилдөөнүн чегин тартыңыз.
+- Сурамжылоонун күндөрүн тандап, аймакка кирүүгө уруксат алыңыз.
+- Акыркы баа кайсы аймакка тиешелүү болоорун так жазыңыз.
+
+
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\fill[grn!10] (0,0) rectangle (5,5);
+\draw[thick] (0,0) rectangle (5,5);
+\draw[<->] (0,-0.3)--node[below,font=\small]{50 m}(5,-0.3);
+\draw[<->] (-0.3,0)--node[left,font=\small,rotate=90]{50 m}(-0.3,5);
+\node[align=center] at (2.5,2.5) {Окутуу участогу\\$A=2{,}500$ m$^2$\\$=0.25$ ha};
+\node[font=\scriptsize,align=center] at (2.5,-1.3) {Адегенде аймакты аныктаңыз.};
+\end{tikzpicture}
+:::
+::::
+
+## 2. Толук санай ала турган аянтчанын өлчөмүн тандаңыз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\footnotesize
+
+**Жөнөкөй ыкма - туруктуу өлчөмдөгү чарчы аянтчалар.**
+
+\vspace{0.35em}
+
+- Бул машыгуу үчүн $10\times10$ м чарчы аянтчаларды колдонуңуз.
+- Бурчтарын өлчөгүч тасма жана компас менен белгилеңиз.
+- Ар бир дарак бир эле жолу саналгыдай кылып, аянтчаны катарлаш тилкелер боюнча издеңиз.
+- Чек арадагы дарактарды эсептөө эрежесин алдын ала макулдашыңыз. Мисалы, түндүк/чыгыш чек араларын кошуп, түштүк/батыш чек араларын кошпоо.
+
+\vspace{0.35em}
+
+Дарактын аянтчанын ичинде экенин сабагынын түбү боюнча чечиңиз. Ылдый-өйдө капталдарда горизонталдык аралыктарды өлчөңүз.
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8,>=Stealth]
+\fill[grn!8] (0,0) rectangle (5,5);
+\draw[rd,dashed,thick] (0,5)--(0,0)--(5,0);
+\draw[bl,very thick] (0,5)--(5,5)--(5,0);
+\draw[bl!60,->,thick] (0.5,0.3)--(0.5,4.6)--(1.5,4.6)--(1.5,0.4)--(2.5,0.4)--(2.5,4.6)--(3.5,4.6)--(3.5,0.4)--(4.5,0.4)--(4.5,4.6);
+\foreach \x/\y in {0.8/2.7,2.2/3.4,3.6/1.8}{\fill[grn!70!black] (\x,\y) circle (0.09);}
+\node[above,font=\small] at (2.5,5) {Түндүк жагы: кошулат};
+\node[below,font=\small] at (2.5,0) {Түштүк жагы: кошулбайт};
+\node[font=\small] at (2.5,-0.85) {$10\times10$ m $=100$ m$^2$};
+\end{tikzpicture}
+:::
+::::
+
+## 3. Мүмкүн болгон бардык аянтчалардын толук тизмесин түзүңүз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\small
+
+Окутуу участогун **бирдей, бири-бирин каптабаган чарчыларга** бөлүңүз.
+
+\vspace{0.35em}
+
+- Ар бир чарчыга 1–25 аралыгында уникалдуу ID бериңиз.
+- Анын бурчтарынын же борборунун GPS координаттарын сактаңыз.
+- Ачык жерлерди да, арча калың өскөн жерлерди да киргизиңиз.
+- Чыныгы ландшафтта чек арадагы аянтчалар менен кандай иштээриңизди тандоо жүргүзүүдөн мурун чечиңиз.
+
+\vspace{0.35em}
+
+Кийинки эсептөөлөр максаттуу аймакты толук камтыган, бирдей өлчөмдөгү аянтчаларга негизделет.
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\surveygrid\plotnumbers
+\draw[<->] (0,-0.3)--node[below,font=\small]{50 m}(5,-0.3);
+\node[font=\scriptsize,align=center] at (2.5,-1.3) {Ар бир чарчыны тандаса болот.};
+\end{tikzpicture}
+:::
+::::
+
+## 4. А варианты: аянтчаларды жөнөкөй кокустук менен тандаңыз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\scriptsize
+
+**Жөнөкөй кокустук тандоо** көп учурда жөнөкөй жана натыйжалуу ыкма болуп саналат.
+
+\vspace{0.15em}
+
+- Бардык 25 аянтчанын ID номерлерин капчыкка салып, жакшылап аралаштырып, бешөөнү кайталабастан тандаңыз.
+- Же болбосо компьютердеги кокустук сандар генераторун колдонуңуз.
+- Тандалган тизмени сактап коюңуз.
+- Сыртынан бош көрүнгөн аянтчаларды да кошуп, тандалган бардык аянтчаларга барыңыз.
+- Натыйжалуу маршрутту аянтчалар тандалгандан кийин пландаңыз.
+
+\vspace{0.15em}
+
+Бул мисалда тандалган IDлер: **4, 6, 12, 14 жана 21**. Аянтчалардын керектүү санын аныктоо үчүн пилоттук изилдөө же статистикалык көрсөткүчтү талдоо жүргүзүңүз.
+
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\sampleplots\surveygrid\plotnumbers
+\node[font=\small,text=bl] at (2.5,-0.45) {Көк түс — тандалган аянтчалар.};
+\end{tikzpicture}
+:::
+::::
+
+## 5. B варианты: жашоо чөйрөлөрүнүн ичинде өзүнчө тандаңыз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\scriptsize
+
+Эгер картага түшүрүлгөн жашоо чөйрөлөрү бири-биринен айырмаланса, **стратификацияланган кокустук тандоону** колдонуңуз.
+
+- Дарактардын санын көрүүдөн мурун жашоо чөйрөлөрүнүн чек араларын тартыңыз.
+- Ар бир жашоо чөйрөсү үчүн аянтчалардын өзүнчө тизмесин түзүп, ошол тизменин ичинен кокустук түрдө тандаңыз.
+- Алгач тандоо аракетин жашоо чөйрөсүнүн аянтына пропорциялуу бөлүштүрүңүз.
+- Ар бир эсепке жашоо чөйрөсүнүн белгисин кошуп жазыңыз.
+
+Ар бир жашоо чөйрөсү үчүн жалпы санды баалап, андан кийин кошуңуз:
+$$\hat N=\frac{n_1}{p_{c,1}}+\frac{n_2}{p_{c,2}}.$$
+Бул жерде $n_h$ — $h$ жашоо чөйрөсүндөгү саналган дарактардын саны, ал эми $p_{c,h}$ — ошол жашоо чөйрөсүнүн изилденген үлүшү.
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\fill[grn!22] (0,2) rectangle (5,5);
+\fill[orange!15] (0,0) rectangle (5,2);
+\foreach \x/\y in {0/4,3/4,1/3,4/3,0/2,3/2,1/1,4/1,0/0,3/0}{\fill[bl!65] (\x,\y) rectangle +(1,1);}
+\surveygrid
+\draw[very thick] (0,2)--(5,2);
+\node[above,font=\scriptsize] at (2.5,5) {Токойлуу аймак: жалпы аянттын 60\%.};
+\node[below,font=\scriptsize] at (2.5,0) {Ачык каптал: жалпы аянттын 40\%.};
+\node[font=\scriptsize,align=center] at (2.5,-0.95) {Мисал: токойдон 6 жана ачык\\капталдан 4 аянтча.};
+\end{tikzpicture}
+:::
+::::
+
+## 6. C варианты: кокустук башталышы бар торчону колдонуңуз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\footnotesize
+
+**Системалуу тандоо** изилдөө аракетин аймак боюнча тегиз бөлүштүрөт.
+
+\vspace{0.35em}
+
+- Торчонун аралыгын талаага чыга электе тандаңыз.
+- Торчонун баштапкы жылышын эки багытта тең кокустук түрдө тандаңыз.
+- Бул мисалда аянтчалар торчосунун ар бир экинчи катары жана тилкеси колдонулат.
+- Үлгү алуу тартиби жолдорду же жашоо чөйрөсүнүн тилкелерин улам-улам ээрчип калбаганын текшериңиз.
+
+\vspace{0.35em}
+
+Тандалган IDлер: **1, 3, 5, 11, 13, 15, 21, 23, 25**.
+
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\fill[bl!14] (0,4) rectangle +(1,1);
+\draw[bl,thick] (0,4) rectangle +(1,1);
+\fill[bl!14] (2,4) rectangle +(1,1);
+\draw[bl,thick] (2,4) rectangle +(1,1);
+\fill[bl!14] (4,4) rectangle +(1,1);
+\draw[bl,thick] (4,4) rectangle +(1,1);
+\fill[bl!14] (0,2) rectangle +(1,1);
+\draw[bl,thick] (0,2) rectangle +(1,1);
+\fill[bl!14] (2,2) rectangle +(1,1);
+\draw[bl,thick] (2,2) rectangle +(1,1);
+\fill[bl!14] (4,2) rectangle +(1,1);
+\draw[bl,thick] (4,2) rectangle +(1,1);
+\fill[bl!14] (0,0) rectangle +(1,1);
+\draw[bl,thick] (0,0) rectangle +(1,1);
+\fill[bl!14] (2,0) rectangle +(1,1);
+\draw[bl,thick] (2,0) rectangle +(1,1);
+\fill[bl!14] (4,0) rectangle +(1,1);
+\draw[bl,thick] (4,0) rectangle +(1,1);
+\surveygrid\plotnumbers
+\node[font=\small,text=bl] at (2.5,-0.55) {Ар бир экинчи катар жана тилке.};
+\end{tikzpicture}
+:::
+::::
+
+## 7. Алдын ала пилоттук изилдөө жүргүзүңүз (милдеттүү эмес)
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\scriptsize
+
+Негизги шарттарды камтыган аз сандагы аянтчаларда ыкманы сыноодон өткөрүңүз.
+
+\vspace{0.15em}
+
+- Жол жүрүүгө, аянтчаны белгилөөгө, саноого жана маалымат киргизүүгө кеткен убакытты өлчөңүз.
+- Эки байкоочу бирдей эсептөө эрежелерин колдонуп жатканын текшериңиз.
+- Эсептердин өзгөрмөлүүлүгүн жана байкалбай калган дарактарды карап чыгыңыз.
+- Натыйжаларды аянтчанын өлчөмүн жана пайдалуу тактыкка жетиш үчүн керек болгон аянтчалардын санын аныктоого пайдаланыңыз.
+
+\vspace{0.15em}
+
+Эгер протокол өзгөрсө, пилоттук маалыматтарды негизги тандоодон өзүнчө кармаңыз же ошол аянтчаларды жаңы протокол менен кайрадан ырааттуу эсептеңиз.
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[>=Stealth,node distance=0.35cm,
+  box/.style={draw=bl,fill=bl!8,rounded corners,text width=3.6cm,align=center,minimum height=0.8cm,font=\scriptsize}]
+\node[box] (a) {Бир нече аянтчаны сынап көрүңүз.};
+\node[box,below=of a] (b) {Убакытты жана эсептердин өзгөрмөлүүлүгүн өлчөңүз.};
+\node[box,below=of b] (c) {Аянтчанын өлчөмү, аракет көлөмү жана протокол боюнча макулдашыңыз.};
+\node[box,below=of c] (d) {Негизги тандоону жүргүзүңүз.};
+\draw[->,thick] (a)--(b);\draw[->,thick] (b)--(c);\draw[->,thick] (c)--(d);
+\end{tikzpicture}
+:::
+::::
+
+## 8. Тандалган аянтчага барыңыз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\footnotesize
+
+Өзүңүз менен төмөнкүлөрдү алыңыз: аянтчалардын тизмеси, офлайн-карта/GPS, компас, өлчөгүч тасма, белгилегичтер жана маалымат жазуучу баракча.
+
+\vspace{0.35em}
+
+- Саноо башталардан мурда аянтчанын IDсин жана жайгашкан жерин ырастаңыз.
+- Бурчтарды белгилөө үчүн өлчөнгөн аралыктарды пайдаланыңыз; GPS гана 10 м аянтча үчүн жетиштүү так болбой калышы мүмкүн.
+- Жанында кызыктуураак көрүнгөн дарактар болсо да, тандалган жерди өзгөртпөңүз.
+- Эгер кирүү мүмкүн болбосо, себебин жазыңыз жана алдын ала макулдашылган кайра баруу/алмаштыруу эрежесин аткарыңыз.
+
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8,>=Stealth]
+\sampleplots\surveygrid\plotnumbers
+\draw[bl,->,very thick] (-0.25,-0.4)--(0.5,0.5)--(1.5,2.5)--(3.5,2.5)--(3.5,4.5)--(0.5,3.5);
+\fill[rd] (4.5,1.5) circle (0.12);
+\node[font=\scriptsize,text=rd,align=center,fill=white] at (3.9,0.65) {Жанындагы дарактар\\аянтчалардын тизмесин\\өзгөртпөйт.};
+\node[font=\scriptsize,align=center] at (2.5,-0.95) {Маршрутту аянтчалар\\тандалгандан кийин тандаңыз.};
+\end{tikzpicture}
+:::
+::::
+
+## 9. Ар бир талапка жооп берген даракты бир гана жолу санаңыз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\footnotesize
+
+Ар бир аянтчада издөө жана эсептөө эрежелерин бирдей колдонуңуз.
+
+\vspace{0.35em}
+
+- Бир адам издейт; экинчиси жазат жана чек араларды текшерет.
+- Кайра санап албоо үчүн эсептелген дарактарды белгилеп же көзөмөлдөп туруңуз.
+- Алдын ала макулдашылган эсеп бирдигин жазыңыз.
+- Байкалбай калган дарактарды аныктоо үчүн аянтчалардын бир бөлүгүн башка адам менен өз алдынча кайра текшериңиз.
+
+\vspace{0.35em}
+
+\alert{Толук байкоо абдан маанилүү.} Эгер талапка жооп берген дарактар байкалбай калып жатса, ишти улантуудан мурун издөө протоколун жакшыртыңыз.
+
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\sampleplots\surveygrid\sampletrees
+\foreach \x/\y/\n in {3/4/2,0/3/2,1/2/1,3/2/1,0/0/0}{\node[anchor=north east,font=\scriptsize,text=bl] at (\x+0.98,\y+0.98) {\n};}
+\node[font=\scriptsize,align=center] at (2.5,-0.65) {Беш аянтчада алты дарак саналган.\\Ак аянтчалар али изилдене элек.};
+\end{tikzpicture}
+:::
+::::
+
+## 10. Нөлдүк эсептерди жазыңыз жана баракчаны күн сайын текшериңиз
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\scriptsize
+
+**Ар бир аянтча үчүн өзүнчө сап колдонуңуз**, анын ичинде дарак табылбаган, бирок толук изилденген аянтчалар да болсун.
+
+\vspace{0.15em}
+
+- ID, координаттар, дата, байкоочулар, аянт жана эсепти жазыңыз.
+- Жашоо чөйрөсүн, аяктоо абалын жана кирүү/протокол боюнча эскертмелерди кошуңуз.
+- Талапка жооп берген дарак табылбаганы толук издөөдөн кийин гана 0 деп жазыңыз.
+- Аймактан кетерден мурун жок IDлерди, кайталанган саптарды жана адаттан тыш эсептерди текшериңиз.
+
+\vspace{0.15em}
+
+Баштапкы баракчаны жана анын санарип көчүрмөсүн сактаңыз. Жалпы жыйынтыкты эле эмес, ар бир аянтчанын эсебин өзүнчө сактаңыз.
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[x=0.78cm,y=0.66cm]
+\fill[bl!15] (0,5) rectangle (5,6);
+\draw[gray] (0,0) rectangle (5,6);
+\foreach \y in {1,...,5}{\draw[gray!65] (0,\y)--(5,\y);}
+\draw[gray!65] (1.2,0)--(1.2,6);\draw[gray!65] (2.6,0)--(2.6,6);
+\node[font=\small] at (0.6,5.5) {ID};\node[font=\small] at (1.9,5.5) {Саны};\node[font=\small] at (3.8,5.5) {Абалы};
+\foreach \id/\count/\y in {4/2/4.5,6/2/3.5,12/1/2.5,14/1/1.5,21/0/0.5}{
+\node[font=\small] at (0.6,\y) {\id};\node[font=\small] at (1.9,\y) {\count};\node[font=\small] at (3.8,\y) {Аякталды};}
+\draw[rd,thick] (1.9,0.5) ellipse (0.48 and 0.36);
+\node[font=\small,text=rd] at (2.5,-0.7) {Нөл - жарактуу байкоо};
+\end{tikzpicture}
+:::
+::::
+
+## 11. Молчулукту баалоо: жөнөкөй кокустук тандоо
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\small
+
+**A варианты:** 25 бирдей аянтчадан бешөө тандалган.
+
+\vspace{0.35em}
+
+Бир аянтчага туура келген орточо эсеп:
+$$\bar y=\frac{2+2+1+1+0}{5}=1.2$$
+$$\hat N=1.2\times25=\alert{30\ \text{дарак}}$$
+
+- Беш аянтчада алты дарак саналган.
+- Ар бир тандалган аянтча $25/5=5$ аянтчаны билдирет.
+- Нөлдүк эсепти да кошуңуз.
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\fill[bl!14] (3,4) rectangle +(1,1);
+\draw[bl,thick] (3,4) rectangle +(1,1);
+\fill[bl!14] (0,3) rectangle +(1,1);
+\draw[bl,thick] (0,3) rectangle +(1,1);
+\fill[bl!14] (1,2) rectangle +(1,1);
+\draw[bl,thick] (1,2) rectangle +(1,1);
+\fill[bl!14] (3,2) rectangle +(1,1);
+\draw[bl,thick] (3,2) rectangle +(1,1);
+\fill[bl!14] (0,0) rectangle +(1,1);
+\draw[bl,thick] (0,0) rectangle +(1,1);
+\surveygrid\countplotnumbers
+\fill[bl] (3.3,4.65) circle (0.07);
+\fill[bl] (3.65,4.3) circle (0.07);
+\fill[bl] (0.3,3.65) circle (0.07);
+\fill[bl] (0.65,3.3) circle (0.07);
+\fill[bl] (1.5,2.4) circle (0.07);
+\fill[bl] (3.5,2.4) circle (0.07);
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (3.96,4.96) {2};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,3.96) {2};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (1.96,2.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (3.96,2.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,0.96) {0};
+\node[font=\scriptsize,align=center] at (2.5,-0.85) {Көк сандар — байкалган эсептер.\\Боз сандар — аянтчалардын IDлери.};
+\end{tikzpicture}
+:::
+::::
+
+## 11. Молчулукту баалоо: стратификацияланган кокустук тандоо
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\small
+
+**B варианты:** \textcolor{red}{15} токойлуу аянтчадан \textcolor{red}{6} жана \textcolor{blue}{10} ачык каптал аянтчасынан \textcolor{blue}{4} тандалган.
+
+\vspace{0.35em}
+
+Токойлуу аймак: эсептер **1, 2, 1, 1, 1, 1**.
+$$\hat N_W=\frac{7}{6}\times15=17.5$$
+
+Ачык каптал: эсептер **1, 1, 0, 5**.
+$$\hat N_O=\frac{7}{4}\times10=17.5$$
+
+Эки бааланган жалпы санды кошуңуз:
+$$\hat N=17.5+17.5=\alert{35\ \text{дарак}}$$
+
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\fill[grn!12] (0,2) rectangle (5,5);
+\fill[orange!10] (0,0) rectangle (5,2);
+\fill[bl!14] (0,4) rectangle +(1,1);
+\draw[bl,thick] (0,4) rectangle +(1,1);
+\fill[bl!14] (3,4) rectangle +(1,1);
+\draw[bl,thick] (3,4) rectangle +(1,1);
+\fill[bl!14] (1,3) rectangle +(1,1);
+\draw[bl,thick] (1,3) rectangle +(1,1);
+\fill[bl!14] (4,3) rectangle +(1,1);
+\draw[bl,thick] (4,3) rectangle +(1,1);
+\fill[bl!14] (0,2) rectangle +(1,1);
+\draw[bl,thick] (0,2) rectangle +(1,1);
+\fill[bl!14] (3,2) rectangle +(1,1);
+\draw[bl,thick] (3,2) rectangle +(1,1);
+\fill[bl!14] (1,1) rectangle +(1,1);
+\draw[bl,thick] (1,1) rectangle +(1,1);
+\fill[bl!14] (4,1) rectangle +(1,1);
+\draw[bl,thick] (4,1) rectangle +(1,1);
+\fill[bl!14] (0,0) rectangle +(1,1);
+\draw[bl,thick] (0,0) rectangle +(1,1);
+\fill[bl!14] (3,0) rectangle +(1,1);
+\draw[bl,thick] (3,0) rectangle +(1,1);
+\surveygrid\countplotnumbers
+\fill[bl] (3.3,4.65) circle (0.07);
+\fill[bl] (3.65,4.3) circle (0.07);
+\fill[bl] (3.5,2.4) circle (0.07);
+\fill[bl] (0.35,4.65) circle (0.07);
+\fill[bl] (1.4,3.5) circle (0.07);
+\fill[bl] (4.5,3.4) circle (0.07);
+\fill[bl] (0.4,2.5) circle (0.07);
+\fill[bl] (1.45,1.4) circle (0.07);
+\fill[bl] (4.5,1.5) circle (0.07);
+\fill[bl] (3.2,0.7) circle (0.07);
+\fill[bl] (3.55,0.75) circle (0.07);
+\fill[bl] (3.35,0.4) circle (0.07);
+\fill[bl] (3.75,0.4) circle (0.07);
+\fill[bl] (3.55,0.15) circle (0.07);
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,4.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (3.96,4.96) {2};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (1.96,3.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (4.96,3.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,2.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (3.96,2.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (1.96,1.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (4.96,1.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,0.96) {0};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (3.96,0.96) {5};
+\draw[very thick] (0,2)--(5,2);
+\node[above,font=\scriptsize] at (2.5,5) {Токойлуу аймак: 15 аянтча.};
+\node[below,font=\scriptsize] at (2.5,0) {Ачык каптал: 10 аянтча.};
+\node[font=\scriptsize,align=center] at (2.5,-1.2) {Көк сандар — байкалган эсептер.\\Боз сандар — аянтчалардын IDлери.};
+\end{tikzpicture}
+:::
+::::
+
+## 11. Молчулукту баалоо: системалуу тандоо
+
+:::: {.columns}
+::: {.column width="55%"}
+
+\small
+
+**С варианты:** кокустук башталышы бар торчодогу тогуз аянтча.
+
+\vspace{0.35em}
+
+Тогуз аянтчада он дарак саналган:
+$$\bar y=\frac{10}{9}\approx1.11$$
+$$\hat N=\frac{10}{9}\times25
+\approx\alert{28\ \text{дарак}}$$
+
+\vspace{0.35em}
+
+- Эсептөө жөнөкөй кокустук тандоодогудай эле жүргүзүлөт.
+- Ар бир тандалган аянтча $25/9\approx2.8$ аянтчаны билдирет.
+
+:::
+::: {.column width="45%"}
+\centering
+\begin{tikzpicture}[scale=0.8]
+\fill[bl!14] (0,4) rectangle +(1,1);
+\draw[bl,thick] (0,4) rectangle +(1,1);
+\fill[bl!14] (2,4) rectangle +(1,1);
+\draw[bl,thick] (2,4) rectangle +(1,1);
+\fill[bl!14] (4,4) rectangle +(1,1);
+\draw[bl,thick] (4,4) rectangle +(1,1);
+\fill[bl!14] (0,2) rectangle +(1,1);
+\draw[bl,thick] (0,2) rectangle +(1,1);
+\fill[bl!14] (2,2) rectangle +(1,1);
+\draw[bl,thick] (2,2) rectangle +(1,1);
+\fill[bl!14] (4,2) rectangle +(1,1);
+\draw[bl,thick] (4,2) rectangle +(1,1);
+\fill[bl!14] (0,0) rectangle +(1,1);
+\draw[bl,thick] (0,0) rectangle +(1,1);
+\fill[bl!14] (2,0) rectangle +(1,1);
+\draw[bl,thick] (2,0) rectangle +(1,1);
+\fill[bl!14] (4,0) rectangle +(1,1);
+\draw[bl,thick] (4,0) rectangle +(1,1);
+\surveygrid\countplotnumbers
+\fill[bl] (0.35,4.65) circle (0.07);
+\fill[bl] (2.35,4.5) circle (0.07);
+\fill[bl] (4.4,4.55) circle (0.07);
+\fill[bl] (0.4,2.5) circle (0.07);
+\fill[bl] (2.4,2.4) circle (0.07);
+\fill[bl] (4.6,2.45) circle (0.07);
+\fill[bl] (2.25,0.65) circle (0.07);
+\fill[bl] (2.55,0.45) circle (0.07);
+\fill[bl] (2.75,0.2) circle (0.07);
+\fill[bl] (4.55,0.4) circle (0.07);
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,4.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (2.96,4.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (4.96,4.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,2.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (2.96,2.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (4.96,2.96) {1};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (0.96,0.96) {0};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (2.96,0.96) {3};
+\node[anchor=north east,font=\small,text=bl,fill=white,inner sep=1pt] at (4.96,0.96) {1};
+\node[font=\scriptsize,align=center] at (2.5,-0.85) {Көк сандар — байкалган эсептер.\\Боз сандар — аянтчалардын IDлери.};
+\end{tikzpicture}
+:::
+::::
+
+## 12. Белгисиздикти көрсөтүү: жөнөкөй кокустук тандоо
+
+:::: {.columns}
+::: {.column width="57%"}
+
+\footnotesize
+
+```{r practical-ci-srs, echo=TRUE, message=FALSE, results='hide'}
+library(survey)
+srs <- data.frame(
+  count = c(2, 2, 1, 1, 0),
+  M = 25, w = 25/5)
+d_srs <- svydesign(ids = ~1,
+  weights = ~w, fpc = ~M, data = srs)
+fit_srs <- svytotal(~count, d_srs)
+coef(fit_srs)
+confint(fit_srs, df = degf(d_srs))
+```
+
+\vspace{0.35em}
+\footnotesize
+
+Бул жерде: $M$ — жеткиликтүү аянтчалардын жалпы саны. $w$ — ар бир тандалган аянтча канча аянтчаны билдирерин көрсөткөн салмак. `fpc` — кайталабастан тандоону эске алган акыркы популяцияга түзөтүү.
+
+\vspace{0.35em}
+\normalsize
+
+**Бааланган сан: 30 дарак. Болжолдуу 95% ишеним аралыгы: 7–53 дарак.**
+:::
+::: {.column width="43%"}
+\centering
+\begin{tikzpicture}[x=0.065cm,y=0.85cm]
+\draw[->] (0,0)--(62,0);
+\foreach \x in {0,15,30,45,60}{\draw (\x,0.08)--(\x,-0.08) node[below,font=\scriptsize]{\x};}
+\draw[bl,very thick] (6.770594,1.3)--(53.229406,1.3);
+\draw[bl,thick] (6.770594,1.05)--(6.770594,1.55);
+\draw[bl,thick] (53.229406,1.05)--(53.229406,1.55);
+\fill[bl] (30,1.3) circle (2pt);
+\node[above,font=\small] at (30,1.65) {Бааланган сан: 30};
+\node[font=\scriptsize] at (30,2.7) {Болжолдуу 95\% ишеним аралыгы};
+\node[font=\scriptsize] at (30,-0.8) {Участоктогу арча дарактары};
+\node[font=\scriptsize,align=center,text width=3.7cm] at (30,-2.0) {Беш аянтча эсептөөнү мисал катары көрсөтөт. Ишенимдүү ишеним аралыгы үчүн көбүрөөк аянтча пландаштырыңыз.};
+\end{tikzpicture}
+:::
+::::
+
+## 12. Белгисиздикти көрсөтүү: стратификацияланган кокустук тандоо
+
+:::: {.columns}
+::: {.column width="57%"}
+\scriptsize
+
+```{r practical-ci-stratified, echo=TRUE, message=FALSE, results='hide'}
+strat <- data.frame(
+  count = c(1,2,1,1,1,1,1,1,0,5),
+  habitat = c("W","W","W","W","W","W",
+              "O","O","O","O"),
+  M = c(15,15,15,15,15,15,10,10,10,10),
+  Msmp = c(6,6,6,6,6,6,4,4,4,4))
+strat$w <- strat$M / strat$Msmp
+d_strat <- svydesign(ids = ~1,
+  strata = ~habitat, weights = ~w,
+  fpc = ~M, data = strat)
+fit_strat <- svytotal(~count, d_strat)
+coef(fit_strat)
+confint(fit_strat, df = degf(d_strat))
+```
+
+\vspace{0.15em}
+\scriptsize
+
+R программасына кайсы эсептер токойлуу аймакка (**W**) жана кайсылары ачык капталга (**O**) таандык экенин көрсөтүңүз. $M$ — ар бир жашоо чөйрөсүндө жеткиликтүү болгон аянтчалардын саны. R эки жашоо чөйрөсүнүн жалпы бааларын жана алардын белгисиздигин бириктирет.
+
+\scriptsize
+
+**Бааланган сан: 35 дарак. Болжолдуу 95% ишеним аралыгы: 15–55 дарак.**
+:::
+::: {.column width="43%"}
+\centering
+\begin{tikzpicture}[x=0.065cm,y=0.85cm]
+\draw[->] (0,0)--(62,0);
+\foreach \x in {0,15,30,45,60}{\draw (\x,0.08)--(\x,-0.08) node[below,font=\scriptsize]{\x};}
+\draw[bl,very thick] (14.6993,1.3)--(55.3007,1.3);
+\draw[bl,thick] (14.6993,1.05)--(14.6993,1.55);
+\draw[bl,thick] (55.3007,1.05)--(55.3007,1.55);
+\fill[bl] (35,1.3) circle (2pt);
+\node[above,font=\small] at (30,1.65) {Бааланган сан: 35};
+\node[font=\scriptsize] at (30,2.7) {Болжолдуу 95\% ишеним аралыгы};
+\node[font=\scriptsize] at (30,-0.8) {Участоктогу арча дарактары};
+\node[font=\scriptsize,align=center,text width=3.7cm] at (30,-2.0) {Ар бир эсеп менен жашоо чөйрөсүнүн белгисин сактаңыз. Ар бир жашоо чөйрөсүндөгү белгисиздикти өзүнчө эсептеп, андан кийин жыйынтыктарды бириктириңиз.};
+\end{tikzpicture}
+:::
+::::
+
+## 12. Белгисиздикти көрсөтүү: системалуу тандоо (жакындатуу)
+
+:::: {.columns}
+::: {.column width="57%"}
+
+\footnotesize
+
+```{r practical-ci-systematic, echo=TRUE, message=FALSE, results='hide'}
+systematic <- data.frame(
+  id = c(1, 3, 5, 11, 13, 15, 21, 23, 25),
+  count = c(1, 1, 1, 1, 1, 1, 0, 3, 1),
+  M = 25, w = 25/9)
+d_sys <- svydesign(ids = ~1,
+  weights = ~w, fpc = ~M,
+  data = systematic)
+fit_sys <- svytotal(~count, d_sys)
+coef(fit_sys)
+confint(fit_sys, df = degf(d_sys))
+```
+
+\scriptsize
+
+Бул — жөнөкөй кокустук тандоону болжолдогон **жакындатуу**. Ал системалуу торчодогу аянтчалардын өз ара мейкиндиктик көз карандылыгын эске албайт.
+
+\vspace{0.15em}
+
+**Бааланган сан: 28 дарак. Болжолдуу 95% ишеним аралыгы: 16–40 дарак.**
+
+:::
+::: {.column width="43%"}
+\centering
+\begin{tikzpicture}[x=0.065cm,y=0.85cm]
+\draw[->] (0,0)--(62,0);
+\foreach \x in {0,15,30,45,60}{\draw (\x,0.08)--(\x,-0.08) node[below,font=\scriptsize]{\x};}
+\draw[bl,very thick] (15.75987,1.3)--(39.79569,1.3);
+\draw[bl,thick] (15.75987,1.05)--(15.75987,1.55);
+\draw[bl,thick] (39.79569,1.05)--(39.79569,1.55);
+\fill[bl] (27.777778,1.3) circle (2pt);
+\node[above,font=\small] at (30,1.65) {Бааланган сан: 28};
+\node[font=\scriptsize] at (30,2.7) {Болжолдуу 95\% ишеним аралыгы};
+\node[font=\scriptsize] at (30,-0.8) {Участоктогу арча дарактары};
+\node[font=\scriptsize,align=center,text width=3.7cm] at (30,-2.0) {Ишеним аралыгы жөнөкөй кокустук тандоого негизделген жакындатуу экенин отчетто сөзсүз белгилеңиз. Анын тактыгы объектилердин мейкиндикте жайгашуу мүнөзүнө жараша болот.};
+\end{tikzpicture}
+:::
+::::

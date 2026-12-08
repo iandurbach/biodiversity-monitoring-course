@@ -1,0 +1,5 @@
+"","model","detectfn","npar","logLik","AIC","AICc","dAICc","AICcwt"
+"m1","D~std_tri lambda0~1 sigma~1","hazard halfnormal",4,-62.7994590262572,133.599,139.313,0,0.9481
+"m4","D~std_tri lambda0~camera_type sigma~1","hazard halfnormal",5,-62.7957983676498,135.592,145.592,6.27900000000002,0.0411
+"m0","D~1 lambda0~1 sigma~1","hazard halfnormal",3,-69.6307198300405,145.261,148.261,8.94800000000001,0.0108
+"m3","D~1 lambda0~camera_type sigma~1","hazard halfnormal",4,-69.299349373245,146.599,152.313,13,0

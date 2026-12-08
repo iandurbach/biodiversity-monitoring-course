@@ -1,0 +1,43 @@
+---
+title: "Desert monitor distance survey"
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: article
+    fontsize: 10pt
+    papersize: a4
+    geometry: margin=17mm
+---
+
+Work in teams of 3–5. Allow about 25 minutes. Use dice to simulate which animals a survey detects, then measure how far those detections are from the transect.
+
+## Set up
+
+- Print one `monitor_survey_map.pdf` per team in colour, **A4 landscape at actual size (100%)**, and one `recording_sheet.pdf` on A4 portrait.
+- Give each team a six-sided die, a ruler and a pencil. Choose a surveyor, a dice roller and a recorder.
+- The black line is your transect. The 50 monitors on the board are the animals present. The coloured bands on both sides show how detection changes with distance.
+
+## Run the survey
+
+1. Follow the transect from left to right. Check the icons on both sides and number them 1–50 as you go so each animal is checked once.
+2. Use the band containing the **centre of the icon**. Roll once and apply the rule printed on the board. For example, “Detect if roll 4–6” means a 4, 5 or 6 is a detection. In the grey “No detection” band, skip the roll.
+3. Record a **1** for a detection or a **0** for a miss. For detections, measure at right angles from the transect to the centre of the icon. Record the distance to the nearest **1 mm on the page**. Leave the distance blank for a miss.
+
+## Measure effort and area
+
+Use a ruler on the printed board. Measure the black transect from end to end in millimetres. This length is `Effort`. Measure the full width at right angles to the transect, from the outer edge of one grey band to the outer edge of the other. Exclude the white margins. Multiply the transect length by this width to get `Area` in square millimetres. Record both measurements and the calculated area on the recording sheet.
+
+## Record and analyse
+
+Make a copy of `monitor_game_results.csv` and replace its example rows with one row per detection. Use the existing column names.
+
+| Column | What to record |
+|---|---|
+| `animal_id` | The number you wrote beside the icon |
+| `distance` | Perpendicular paper distance in mm |
+| `Region.Label`, `Sample.Label` | Repeat `StudyArea` and `Line 1` on every row |
+| `Area`, `Effort` | Repeat the same measured area (mm²) and line length (mm) on every row |
+
+From the game folder, run the analysis in `monitor_game_analysis.R`. This needs the **Distance** package installed.
+
+Compare counts and detection curves across teams, and compare estimated abundance with the 50 animals on the board. 

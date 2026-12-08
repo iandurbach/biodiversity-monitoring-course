@@ -1,0 +1,1154 @@
+---
+title: Түрлөрдүн таралуу моделдери
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 4-модуль
+mainfont: Arial
+sansfont: Arial
+monofont: Menlo
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    keep-tex: false
+    fig-crop: false
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: c
+urlcolor: teal
+execute:
+  error: false
+---
+
+
+
+```{r setup, include=FALSE}
+library(terra)
+source("../../code/helpers.R")
+knitr::opts_chunk$set(echo=FALSE, message=FALSE, warning=FALSE,
+ fig.align="center", dev="pdf", fig.crop=FALSE, fig.width=7, fig.height=2.4,
+ out.width="85%")
+chunk_hook <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(chunk=function(x,options) {
+ out <- chunk_hook(x,options)
+ if(isTRUE(options$echo)) paste0("\n\\footnotesize\n\n",out,
+                                "\n\\normalsize\n") else out
+})
+```
+
+## Окуунун натыйжалары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), chapters 1–6; Franklin (2009), chapter 10; Kéry, Gardner & Monnerat (2010). Original teaching objectives. -->
+Лекция жана практикалык сабак аяктагандан кийин сиз төмөнкүлөрдү жасай аласыз:
+- Отурукташуу (occupancy), «бар - жок» (presence - absence) жана «бар - фон» (presence - background) моделдери бири-бири менен кандай байланышта экенин түшүндүрүү.
+- Түрдүн табылган жерлерин, изилдөөдө табылбаган жерлерди жана фондук жазууларды айырмалоо.
+- Изилдөө аймагын жана пайдалуу айлана-чөйрө предикторлорун тандоо.
+- Тандоодогу системалуу четтөөнү (sampling bias) жана моделдин татаалдыгын түшүндүрүү.
+- Моделди тууралоого колдонулбаган (четке калтырылган) жерлерде божомолдорду баалоо.
+- R программасында жөнөкөй SDMди тууралоо, картага түшүрүү жана чечмелөө.
+
+
+## 1-мисал: суу кундузун изилдөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Отурукташуу модулунда биз участокту колдонууну жана аныктоону баалоо үчүн дарыя трансекттерине кайра-кайра барганбыз. Ар бир участокко бир гана жолу барсак эмне болот?
+
+<!-- Sources: Local occupancy module; Franklin (2009), sections 4.2 and 4.5; Kéry, Gardner & Monnerat (2010), https://doi.org/10.1111/j.1365-2699.2010.02345.x . Original schematic using simulated occupancy-module transects. Only visit 1 of season 1 is retained here; no real otter records. -->
+```{r records, fig.height=2.6, out.height="1.25in"}
+network_demo <- read.csv("../../../03_occupancy/data/otter_network_simulated.csv")
+surveys_demo <- read.csv("../../../03_occupancy/data/otter_surveys_simulated.csv")
+# Retain 40 of the 100 surveyed sites without selecting on detections.
+subset_rows <- sort(c(seq(3,98,5), seq(1,96,5)))
+selected_demo <- network_demo$survey_row %in% subset_rows
+# Preserve the existing first-season presence sample used later in the deck.
+signs_demo <- rowSums(surveys_demo[,c("y.1","y.2","y.3")]) > 0
+presence_demo <- selected_demo & !is.na(network_demo$survey_row)
+presence_demo[presence_demo] <- signs_demo[network_demo$survey_row[presence_demo]]
+# The introductory comparison uses just visit 1 in both panels.
+presence_one_visit_demo <- selected_demo & !is.na(network_demo$survey_row)
+presence_one_visit_demo[presence_one_visit_demo] <-
+ surveys_demo$y.1[network_demo$survey_row[presence_one_visit_demo]] == 1
+plot_otter_records <- function(show_nondetections=TRUE, main='') {
+ par(mar=c(.2,.2,1.8,.2))
+ plot(NA,xlim=range(c(network_demo$x,network_demo$xend)),
+  ylim=range(c(network_demo$yy,network_demo$yend)),asp=1,
+  axes=FALSE,xlab='',ylab='',main=main,cex.main=.9)
+ with(network_demo,segments(x,yy,xend,yend,col='lightblue',lwd=3))
+ shown <- if(show_nondetections) selected_demo else presence_one_visit_demo
+ for(i in which(shown)) with(network_demo[i,],
+  segments(x,yy,xend,yend,col=if(presence_one_visit_demo[i]) rd else 'grey60',lwd=6))
+ labels <- c('River network','Signs detected',
+             if(show_nondetections) 'Surveyed: no signs')
+ cols <- c('lightblue',rd,if(show_nondetections) 'grey60')
+ legend('bottomleft',labels,col=cols,lwd=c(3,6,6)[seq_along(cols)],
+        bty='n',cex=.7)
+}
+par(mfrow=c(1,1))
+plot_otter_records(main='One visit at 40 river transects')
+```
+Көптөгөн экологиялык изилдөөлөрдө бир гана жолу барылат же түзүлгөн кайталанма талдоолорсуз өткөрүлөт. Кокус (оппортунисттик) жазууларда кайталанма талдоолор болушу мүмкүн, бирок көбүнчө алар белгилүү бир схема боюнча уюштурулбайт.
+
+\scriptsize
+Сүрөттөгү жазуулар: «One visit at 40 river transects» - 40 дарыя трансектине бир жолу баруу; «River network» - дарыя тармагы; «Signs detected» - издер табылды; «Surveyed: no signs» - изилденди: издер жок.
+
+## 1-мисал: суу кундузун изилдөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Бир эле дарыя тармагынан алынган эки мүмкүн болгон маалымат топтому
+
+<!-- Sources: Hijmans & Elith (2023), chapter 3, https://rspatial.org/sdm/3_sdm_absence-background.html ; Franklin (2009), sections 4.4.7 and 4.5.1. Same simulated one-visit records in both panels; right panel omits all nondetections without changing the presences. -->
+```{r record-types, fig.height=2.9, out.width="100%", out.height="1.25in"}
+par(mfrow=c(1,2))
+plot_otter_records(TRUE,'Presence-absence')
+plot_otter_records(FALSE,'Presence-background')
+par(mfrow=c(1,1))
+```
+- Сол жакта: «бар - жок» SDM. Изилденген бардык участоктордун жазуулары; «жок» = табылбады, бул түрдүн так жок экени эмес.
+- Оң жакта: «бар - фон» SDM. Түрдүн табылган жерлери гана жазылат.
+
+Бир дагы маалымат топтому дарыянын ар бир бөлүгүнүн чыныгы абалын көрсөтпөйт.
+
+\scriptsize
+Сүрөттөгү жазуулар: «Presence−absence» — «бар–жок»; «Presence−background» — «бар–фон»; «River network» — дарыя тармагы; «Signs detected» — издер табылды; «Surveyed: no signs» — изилденди: издер жок.
+
+## Түрлөрдүн таралуу модели деген эмне?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), chapter 1; Franklin (2009), sections 1.1 and 4.2. -->
+Түрдүн жазууларын айлана - чөйрөнүн шарттары менен байланыштырган модель.
+1. Түр катталган жерлердеги шарттарды сүрөттөө.
+2. Жазуулар менен айлана-чөйрөнүн ортосундагы байланышты баалоо.
+3. Ал байланышты айлана - чөйрөнүн карталарына колдонуу.
+
+SDMдер популярдуу, анткени учурдагы мониторинг, талаа күндөлүктөрү жана калктын байкоолору - баары салым кошо алат. Сандар, кайталанма аныктоолор жана байкоолор ар башка моделдерди талап кылат жана ар түрдүү божомолдорду берет.
+
+SDMдер, адатта, аныктоо ыктымалдыгын эске алышпайт.
+
+
+## Бир жолку талдоо менен түзүлгөн SDM колдонууну аныктоодон ажыратпайт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Бир жолу талдаганда жана жалган оң аныктоолор болбогондо:
+
+<!-- Sources: MacKenzie et al. (2002), https://doi.org/10.1890/0012-9658(2002)083[2248:ESORWD]2.0.CO;2 ; Kéry, Gardner & Monnerat (2010), https://doi.org/10.1111/j.1365-2699.2010.02345.x , https://pubs.usgs.gov/publication/70037583 . Product assumes a single visit and no false-positive detections; p is conditional detection given occupancy, not the marginal probability of a recorded detection. -->
+$$
+P(\text{участокто аныкталды}) = \psi \times p
+$$
+- $\psi$: участоктун отурукташкандык же колдонулгандык ыктымалдыгы.
+- $p$: участок колдонулган шартта издерди табуу ыктымалдыгы.
+- Кадимки «бар - жок» SDM ушул эки процесстин биргелешкен натыйжасын моделдейт.
+
+Эгер аныктоо өсүмдүк жабуусуна же издөө аракетине жараша өзгөрсө, бул таасирлер жашоо чөйрөсүнүн тууралган байланышынын бир бөлүгү болуп калышы мүмкүн. Отурукташуу моделдери бул эки процессти ажыратат. Аныктоону эске албоо аныктоо иш жүзүндө кемчиликсиз болгондо гана отурукташууга жакын натыйжа берет.
+
+
+## Түр кайсы жерде кездешерин эмне аныктайт?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), chapter 3; Dormann (2011), section 13.3. Original conceptual diagram, not a formal niche partition. -->
+```{r filters, fig.height=3.3, out.height="1.25in"}
+flowchart(c("Physical conditions: water, temperature, shelter",
+ "Resources and other species: prey, competitors, predators",
+ "Access and history: can animals reach and persist here?",
+ "Actual occurrence: part of potentially suitable habitat"))
+```
+Айлана-чөйрөлүк модель, адатта, бул таасирлердин айрымдарын гана чагылдырат.
+
+\scriptsize
+Схемадагы жазуулар (жогорудан төмөн): «Physical conditions: water, temperature, shelter» - физикалык шарттар: суу, температура, баш калкалоочу жай; «Resources and other species: prey, competitors, predators» - ресурстар жана башка түрлөр: олжо, атаандаштар, жырткычтар; «Access and history: can animals reach and persist here?» - жеткиликтүүлүк жана тарых: жаныбарлар бул жерге жетип, туруктуу жашай алабы? «Actual occurrence: part of potentially suitable habitat» - чыныгы кездешүү: потенциалдуу ылайыктуу жашоо чөйрөсүнүн бир бөлүгү.
+
+## 2-мисал: чөл эчкемерлери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Чөл эчкемерлерин (Varanus griseus caspius) издөө маршруттарында жаныбарлардын өздөрүн, издерин жана ийиндерин каттоого болот.
+
+<!-- Sources: ../slt_material/methodology in English/Monitor Lizard_AD.docx, sections 2.2–2.5; ../slt_material/Review of national methodologies.docx, section 6. Routes, sightings, tracks, burrows, photos and GPS are documented methods. Fixed segments, effort logging and the example records below are teaching adaptations, not actual survey results. -->
+```{r local-monitor-records, fig.height=2.3, out.width="95%", out.height="0.96in"}
+# Shared layout for four original survey schematics; all records are invented.
+local_panel <- function(title) {
+ par(mar=c(.2,.2,1.7,.2))
+ plot(NA,xlim=c(0,10),ylim=c(0,6),axes=FALSE,xlab='',ylab='',
+      main=title,cex.main=.9)
+}
+local_card <- function(headers, rows, note = "") {
+ local_panel('Example data retained')
+ xpos <- c(1.3,4.7,8.1)
+ rect(.1,1.25,9.9,5.6,col=adjustcolor(bl,.05),border=NA)
+ text(xpos,5.05,headers,font=2,cex=.8)
+ for(i in seq_along(rows)) {
+  y <- 4.05-(i-1)*.95
+  text(xpos,y,rows[[i]],cex=.8)
+ }
+ text(5,.7,note,cex=.7,col='grey35')
+}
+par(mfrow=c(1,2))
+local_panel('Divide the searched route into segments')
+segments(c(.8,3.6,6.4),3,c(3.2,6,9.2),3,lwd=12,
+         col=c(adjustcolor(rd,.3),'grey80',adjustcolor(rd,.3)))
+text(c(2,4.8,7.6),4.9,c('A','B','C'),font=2)
+points(c(2,7.6),rep(3,2),pch=c(17,16),col=rd,cex=1.5)
+text(c(2,4.8,7.6),1.7,c('Tracks','No detection','Animal'),cex=.85)
+local_card(c('Segment','Evidence','Detection'),
+ list(c('A','Tracks','1'),c('B','None','0'),c('C','Animal','1')))
+par(mfrow=c(1,1))
+```
+- Сактоо керек: ар бир сегмент боюнча GPS, күнү, далилдин түрү, сүрөт жана издөө аракети.
+- SDM үчүн маалымат: изилденген ар бир сегмент үчүн табылды / табылган жок; байкоолор гана жазылган файл анын ордуна түр табылган жерлерди берет.
+- Көйгөйлөр: издерди ишенимдүү аныктоо керек; бир нече из бир нече жаныбар дегенди билдирбейт.
+
+\scriptsize
+Сүрөттөгү жазуулар: «Divide the searched route into segments» - изилденген маршрутту сегменттерге бөлүңүз; «Tracks» - издер; «No detection» - табылган жок; «Animal» - жаныбар; «Example data retained» — сакталган маалыматтардын мисалы.
+
+## 3-мисал: тоо текелер
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Тоо текелер (Capra sibirica) үчүн байкоочулар тоонун капчыгайларын, тоо беттерин карап чыгып, топторду алардын багыты жана аралыгы боюнча картага түшүрүшөт.
+
+<!-- Sources: ../slt_material/methodology in English/ENG_A methodology on recording of sheep and goat_AD.docx, observation-point protocol and recording cards; ../slt_material/Review of national methodologies.docx, section 3. The protocol maps animal groups using bearings and distance, records count, sex/age, duration and visible areas, and warns that targeted plots give minimum counts not suitable for regional abundance extrapolation. Blocks and invented counts below are teaching adaptations. -->
+```{r local-ibex-records, fig.height=2.3, out.width="95%", out.height="1.1in"}
+par(mfrow=c(1,2))
+local_panel('Record animals in the visible survey block')
+polygon(c(.8,3.3,5.7,7.6,9.4),c(2,5.2,3.3,5.6,2),
+        col='grey93',border='grey65')
+polygon(c(4.8,1.4,8.5),c(.8,4.3,4.3),
+        col=adjustcolor(bl,.1),border=bl,lty=2)
+points(4.8,.8,pch=17,col=bl,cex=1.4)
+points(c(3.3,3.6,3.9,6.5,6.8),c(3.5,3.7,3.5,3.8,3.8),
+       pch=16,col=rd)
+text(2.4,4.6,'3 ibex',cex=.8); text(7.4,4.7,'2 ibex',cex=.8)
+text(5,.15,'Schematic: GPS at observer; map animal groups',cex=.7,col='grey35')
+local_card(c('Block','Count','Scan time'),
+ list(c('A','5','30 min'),c('B','0','30 min'),c('C','12','45 min')))
+par(mfrow=c(1,1))
+```
+- Сактоо керек: топтордун жайгашкан жери, саны, күнү, көрүнүүчү аймак жана байкоо убактысы.
+- SDM үчүн маалымат: сандар ар бир изилдөө блогу үчүн «табылды / табылган жок» деп жөнөкөйлөтүлөт.
+- Көйгөйлөр: сандар көрүнүүгө жана аракетке көз каранды.
+
+\scriptsize
+Сүрөттөгү жазуулар: «Record animals in the visible survey block» — көрүнүп турган изилдөө блогундагы жаныбарларды каттаңыз; «3 ibex», «2 ibex» — 3 теке, 2 теке; «Schematic: GPS at observer; map animal groups» — схема: GPS байкоочуда; жаныбарлардын топторун картага түшүрүңүз; «Example data retained» — сакталган маалыматтардын мисалы.
+
+## 4-мисал: илбирстер
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Жергиликтүү илбирс (Panthera uncia) мониторингиндеги фотокапкандар станциянын жайгашкан жери, күнү жана убактысы көрсөтүлгөн сүрөттөрдү берет.
+
+<!-- Sources: ../slt_material/Fauna Species Bibliography and Conservation Actors in Kyrgyzstan.docx, snow leopard section and SLT actor description (camera-trap monitoring, individual-animal database); local occupancy module for detection histories. Weekly occasions, operational-effort records and the data below are an illustrative SDM adaptation, not an existing local camera dataset. -->
+```{r local-camera-records, fig.height=2.1, out.width="100%", out.height="1.25in"}
+par(mfrow=c(1,2))
+local_panel('One station, three weekly occasions')
+rect(.6,2.25,2.1,3.65,col=adjustcolor(bl,.15),border=bl,lwd=2)
+points(1.35,2.95,pch=1,col=bl,cex=2)
+arrows(2.3,3,3,3,length=.08,col=bl)
+for(i in 1:3) {
+ x <- 3.8+(i-1)*2.1
+ rect(x-.7,2.2,x+.7,3.8,col=if(i==2) 'grey93' else
+      adjustcolor(rd,.12),border=if(i==2) 'grey65' else rd)
+ text(x,4.65,paste('Week',i),cex=.8)
+ text(x,3,if(i==2) 'None' else 'Photo',cex=.85)
+}
+text(5,.65,'Schematic: station A operated throughout',cex=.7,col='grey35')
+local_card(c('Station','Weeks 1-3','Days active'),
+ list(c('A','1 / 0 / 1','7 / 7 / 7'),
+      c('B','0 / 0 / 0','7 / 7 / 7'),
+      c('C','0 / NA / 1','7 / 0 / 7')),
+ 'NA = camera not operating')
+par(mfrow=c(1,1))
+```
+NA = фотокапкан иштеген жок.
+- Сактоо керек: станциянын GPS координаттары, күндөр, текшерилген түрдүн аныктамасы жана иштеген күндөр.
+- SDM үчүн маалымат: сандар ар бир станция жана изилдөө мезгили үчүн бир «табылды / табылган жок» натыйжасына жөнөкөйлөтүлөт.
+- Көйгөйлөр: иштебей калган фотокапкандар; бир эле жаныбардын көп сүрөтү; сүрөттөрдүн жалпы саны жаныбарлардын санын билдирбейт.
+
+\scriptsize
+Сүрөттөгү жазуулар: «One station, three weekly occasions» - бир станция, үч жумалык мезгил; «Week 1/2/3» - 1/2/3-жума; «Photo» - сүрөт; «None» — жок; «Schematic: station A operated throughout» - схема: A станциясы бардык убакытта иштеди; «Example data retained» — сакталган маалыматтардын мисалы.
+
+## 5-мисал: кар көгүчкөндөрү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Кар көгүчкөндөрү (Columba leuconota) үчүн тарыхый байкоолорду жана куш байкоочулардын жазууларын бириктириңиз. Жарандык илимдин (citizen science) сүрөттөрү жаңы жерлерди кошо алат.
+
+<!-- Sources: ../slt_material/methodology in English/Snow Pigeon_AD.docx, locations, recording card and data-processing sections; ../slt_material/Review of national methodologies.docx, section 5 and N12 (historical records compiled by the Kyrgyzstan birdwatcher community). Modern citizen-science contributions below are a proposed teaching example, not a claim of an available platform dataset. All plotted records are invented. -->
+```{r local-pigeon-records, fig.height=2.1, out.width="95%", out.height="0.96in"}
+par(mfrow=c(1,2))
+local_panel('Sightings cluster where people travel')
+polygon(c(.5,2.5,4.2,6.5,8.2,9.5),c(1.4,4.8,3,5.5,3.4,1.4),
+        col='grey93',border='grey65')
+lines(c(.7,2.7,4.5,6.4,8.8),c(1.8,2.8,2.2,3.5,2.4),
+      lwd=2,lty=2,col=bl)
+points(c(2.7,3,6.2,6.5),c(2.8,3,3.5,3.7),pch=16,col=rd,cex=1.1)
+text(2.1,1,'Trail',col=bl,cex=.85)
+text(8,4.8,'No reports:\nnot an absence',cex=.8)
+text(5,.2,'Schematic sightings near accessible passes',cex=.7,col='grey35')
+local_card(c('Record','Source','Evidence'),
+ list(c('P1','Birdwatcher','Photo'),c('P2','Field diary','Description'),
+      c('P3','Historical','Locality')))
+par(mfrow=c(1,1))
+```
+- Сактоо керек: жайгашкан жери, күнү, байкоочу, аныктоонун далили жана жайгашкан жердин тактыгы.
+- SDM үчүн маалымат: текшерилген, түр табылган жерлер.
+- Көйгөйлөр: билдирүүнүн жоктугу түрдүн жоктугун эмес, белгисиздикти билдирет; жолдор камтууну бир жактуу кылат; эски жазууларда жайгашкан жер так эмес болушу мүмкүн.
+
+\scriptsize
+Сүрөттөгү жазуулар: «Sightings cluster where people travel» — байкоолор адамдар жүргөн жерлерде топтолот; «Trail» — жалгыз аяк жол; «No reports: not an absence» — билдирүү жок: бул түрдүн жоктугу эмес; «Schematic sightings near accessible passes» — жеткиликтүү ашуулардын жанындагы байкоолордун схемасы; «Example data retained» — сакталган маалыматтардын мисалы.
+
+# «Бар - жок» жана «бар - фон» SDMдери
+
+## Таралуу картасы эмнени көрсөтөт?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+«Бар - жок» SDM
+- Киргизилүүчү маалыматтар - аныктоолор жана аныкталбоолор.
+- Нөл - изилдөөдө табылган жок дегенди билдирет.
+- Изилдөө протоколу түрдү кайсы жерде каттоо ыктымалдыгы жогору экенин божомолдойт.
+- Байкалбай калган аныктоолор таралуунун чыныгы сүрөтүн бүдөмүк кылышы мүмкүн.
+
+«Бар - фон» SDM
+- Киргизилүүчү маалыматтар - аныктоолор гана.
+- Нөл - түрдүн кездешүүсү белгисиз дегенди билдирет.
+- Жашоо чөйрөсүнүн ылайыктуулугун / потенциалдуу жашоо чөйрөсүн божомолдойт.
+- Ылайыктуу жашоо чөйрөсү бош болушу мүмкүн (байланыштын тоскоолдуктары, жергиликтүү жок болуу ж.б.).
+
+Байкалбай калган аныктоолорду эске алуу менен участокту колдонууну отурукташуу карталары гана баалайт.
+
+## Фон - бул тандоо; «жок» - изилдөөнүн натыйжасы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+«Бар - жок» SDM
+- Изилденген бардык участокторду жана алардын натыйжаларын сактаңыз.
+- Нөл - аныктоосуз аяктаган издөөнү документтейт.
+- Ийгиликсиз издөөлөрдүн жазууларында фон алмаштыра албаган маалымат бар.
+- Изилдөөнүн камтуусу, аракет жана аныктоо башка жерлердеги божомолго таасир этет.
+
+«Бар - фон» SDM
+- Нөлдөр - изилдөө аймагынан тандалып алынган участоктор. Алар түр бар участок же (көбүнчө) барылбаган участок болушу мүмкүн.
+- Булар «фондук» (background) чекиттер деп аталат.
+- Аймактын чеги жана фонду тандоо тууралган байланыштарга таасир этет.
+- Кененирээк маалымат кийинчерээк берилет.
+
+
+
+## «Бар - жок» маалыматтары үчүн изилдөө керек
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), chapter 3, https://rspatial.org/sdm/3_sdm_absence-background.html ; Franklin (2009), sections 4.3–4.5 and 9.3; Fithian & Hastie (2013), sections 1.1–1.2 and 4.1, https://doi.org/10.1214/13-AOAS667 , https://arxiv.org/html/1207.6950v3 . Sampling correction concerns the probability of the observed survey outcome; it does not correct missed detection. -->
+«Бар - жок» жазуулары салыштырууга боло турган изилденген участокторду сүрөттөшү керек.
+- Участоктун бирдей өлчөмүн, мезгилин жана издөө протоколун аныктаңыз.
+- Аракетти жана изилдөөнүн шарттарын сактаңыз; издердин жоктугу түрдүн чындап эле жок экенин далилдебейт.
+- Изилденген участоктор картага түшүрүлүп жаткан аймакты чагылдыраарын текшериңиз.
+- Кокус табылган жерлерди башка изилдөөдөгү «жок» жазуулары менен аралаштыруу жашоо чөйрөсү менен болгон байланыштарды каттоо аракетиндеги айырмачылыктар менен чаташтырып жибериши мүмкүн.
+
+
+## Ар кандай маалымат түрлөрү үчүн бирдей статистикалык моделдер
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), sections 6.1–6.2 and chapter 3; Franklin (2009), sections 4.2 and 4.4.7; Dormann (2011), section 13.2.1; Merow et al. (2013), sections II–III, https://doi.org/10.1111/j.1600-0587.2013.07872.x . -->
+- SDM маалыматтары бинардык (1 = бар, 0 = жок/фон), ошондуктан классификациянын көптөгөн алгоритмдерин колдонууга болот.
+- Логистикалык регрессия, GAM, дарак моделдери, нейрондук тармактар — баары кеңири колдонулган классикалык статистикалык же машиналык окутуу ыкмалары.
+- MaxEnt — атайын SDM үчүн иштелип чыккан алгоритм.
+- Алгоритмди тандоо — процесстин салыштырмалуу кичинекей бөлүгү.
+- Биз изилдөөнү пландоодон баштап отчетко чейинки толук иш агымына көңүл бурабыз.
+
+Бул лекция негизинен GLM жана MaxEnt колдонуу менен «бар - фон» моделдөөгө арналган.
+
+
+# SDM түзүү
+
+## Жалпы көрүнүш
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC SDM toolbox 1, "Eight steps to your own SDM" (overview slide). The talk's subsequent section slides use a different ordering for steps 2–4; here we retain the overview order requested for this lecture. -->
+<!-- Section structure: SEEC 1, "Eight steps to your own SDM" overview. -->
+SDM түзүүнүн сегиз кадамы:
+1. Кездешүү маалыматтары
+2. Айлана-чөйрө маалыматтары
+3. Фондук тандоолор
+4. Изилдөө аймагынын чеги
+5. Маалыматтарды тазалоо
+6. Моделдөө
+7. Моделди текшерүү
+8. Моделди проекциялоо
+
+
+# 1. Кездешүү маалыматтары
+
+## Ар башка маанини билдирген төрт жазуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC 1, occurrence data; Hijmans & Elith (2023), chapter 3; Franklin (2009), sections 4.2 and 4.5. -->
+| Жазуу | Эмнени билебиз |
+| :--- | :--- |
+| Текшерилген табылуу | Түр же аны аныктай турган далил ушул жерде катталган |
+| Изилдөөдө табылбоо | Издөө аяктаган, түр табылган жок |
+| Ишенимдүү жоктук | Далилдер түрдүн ушул масштабда жана ушул убакта жок экенин тастыктайт |
+| Фондук жайгашкан жер | Салыштыруу үчүн айлана-чөйрө; түрдүн бар - жогу белгисиз |
+
+Табылуулардын маалымат базасындагы бош орун — бул түрдүн жоктугу эмес.
+
+
+## Жашоо чөйрөсүн картага түшүрүү үчүн суу кундузу боюнча чакан маалымат топтому
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Original teaching adaptation of ../../03_occupancy/data/otter_network_simulated.csv and otter_surveys_simulated.csv, first season only; Franklin (2009), chapters 4–5. Selection spans the existing cover gradient. This is a conceptual lecture example, not a fitted SDM or a revision of the current practical's data. -->
+<!-- Section structure: SEEC 1, "Eight steps to your own SDM" overview. -->
+- Отурукташуу боюнча көнүгүүдө 200 туруктуу жээк трансектинин 100ү изилденген.
+- Бул жерде өсүмдүк жабуусунун градиенти боюнча таралган 40 трансект калтырылат.
+- Биринчи мезгилде алардын `r sum(presence_demo)` сында издер катталган. Бул биздин маалымат топтомубуз.
+- Ушул текшерилген табылууларды «бар - фон» SDMди көрсөтүү үчүн колдонобуз.
+- Бүт дарыя тармагы боюнча картага түшүрүлгөн жашоо чөйрөсүнүн жана климаттын предикторлорун кошобуз. Максат - потенциалдуу ылайыктуу дарыя жашоо чөйрөсү, анын ичинде изилденбеген участоктор.
+
+Бул бөлүк окутуу жана мисал үчүн гана. Чыныгы долбоордо аныкталбоолор жана кайталанма баруулар сакталып, колдонулушу керек.
+
+
+# 2. Айлана-чөйрө маалыматтары
+
+## Предикторлорду экологиялык гипотезалардын негизинде тандаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC 1, environmental data; Franklin (2009), chapters 3 and 5; Hijmans & Elith (2023), section 4.1; Davletbakov, Monitoring of otter_AD.docx; Review of national methodologies, section 7. Hypotheses, not established local effects. -->
+| Таасир | Мүмкүн болгон предиктор | Чектөө |
+| :--- | :--- | :--- |
+| Баш калкалоочу жай жана жээктин түзүлүшү | Жээк боюндагы өсүмдүк жабуусу (%) | Коопсуз уюктарды түздөн-түз ченебейт |
+| Дарыянын жана климаттын шарттары | Деңиз деңгээлинен бийиктик; BIO6, BIO12 же BIO15 | Кыйыр; климат - бул дарыянын агымы эмес |
+| Тамак | Балыктар жөнүндө маалымат | Изилденген участоктордо гана болушу мүмкүн |
+| Тынчсыздануу | Адамдын иш-аракети | Байкоочулардын жетүүсүн да көрсөтүшү мүмкүн |
+
+Картага түшүрүү үчүн изилденбеген жерлердеги маанилер да керек.
+
+
+## Растр - бул карта түрүндө жайгаштырылган таблица
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC 1, environmental data; Hijmans & Elith (2023), sections 4.1–4.2. Original grid. -->
+```{r raster, out.height="1.25in"}
+par(mar=c(.2,.2,1,.2)); plot(0,0,type='n',xlim=c(0,10),ylim=c(0,4),
+ axes=FALSE,xlab='',ylab='')
+for(j in 0:2) for(i in 0:3) {
+ v<-10+20*i+5*j
+ rect(i,j,i+1,j+1,col=adjustcolor(bl,v/100),border='white')
+ text(i+.5,j+.5,v)
+}
+text(2,3.5,'Cover (%)'); arrows(4.3,1.5,5.3,1.5,length=.12,lwd=2)
+text(7.5,2.7,'Each cell has a row of values')
+text(7.5,1.7,'Cell | Cover | Elevation',family='mono',cex=.9)
+text(7.5,.9,'A    |   55  |  2.4 km',family='mono',cex=.9)
+```
+Табылуулардын жана фондун айлана - чөйрөлүк маанилерин алуу үчүн аларды растрдын үстүнө коюңуз.
+
+\scriptsize
+Сүрөттөгү жазуулар: «Cover (%)» - өсүмдүк жамынгысы (%); «Each cell has a row of values» - ар бир уячанын маанилер сабы бар; «Cell | Cover | Elevation» - уяча | жамынгы | бийиктик.
+
+## BIOCLIM растрларынан климаттык предикторлор
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+BIOCLIM - айлык температураны жана жаа - чачынды жалпылаган 19 өзгөрмөдөн турган маалымат топтому.
+
+<!-- Sources: SEEC 1 environmental data (BIOCLIM, variable selection); WorldClim official definitions https://www.worldclim.org/data/bioclim.html and WorldClim 2.1 baseline https://www.worldclim.org/data/worldclim21.html (checked 2026-10-08); Franklin (2009), chapter 5. Otter mechanisms below are hypotheses, not measured local effects. -->
+| Мүмкүн болгон растр | Суу кундузу үчүн эмнени билдириши мүмкүн |
+| :--- | :--- |
+| BIO6: эң суук айдын минималдуу температурасы | Кышкы шарттар жана муздун мүмкүн болгон чектөөлөрү |
+| BIO12: жылдык жаан-чачын | Суу жыйноочу алаптагы суунун жалпы жеткиликтүүлүгү |
+| BIO15: жаан-чачындын мезгилдүүлүгү | Суу менен камсыз болуудагы мезгилдик өзгөрүүлөр |
+
+Жээктеги өсүмдүк жабуусу жана дарыя жашоо чөйрөсү менен бирге экологиялык жактан негизделген бир нече катмарды колдонуңуз. 19 өзгөрмөнүн баарын автоматтык түрдө кошпоңуз.
+
+WorldClim 2.1 изилдөө учурундагы аба ырайын эмес, 1970–2000-жылдардын климатын сүрөттөйт.
+
+
+## Масштабды, тактыкты жана убакытты шайкеш келтириңиз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), sections 4.4.4, 4.5.2 and 5.4; Hijmans & Elith (2023), sections 2.6 and 4.1; SEEC 1 resolution. -->
+- Grain (дан, майдалык): карта уячасынын же изилдөө бирдигинин өлчөмү.
+- Extent (чеги): камтылган аймактын жалпы аянты.
+- 1 км жайгашуу белгисиздиги 30 м жашоо чөйрөсү уячасын ишенимдүү аныктай албайт.
+- 500 м уяча дарыянын жээгин да, тоонун беттерин да камтышы мүмкүн.
+- Тарыхый жазуулар учурдагы өсүмдүккө же дарыянын шарттарына дал келбеши мүмкүн.
+- Кичирээк уячаларга кайра бөлүү экологиялык деталь кошпойт.
+
+
+## Бири-бирине дал келген карталарды даярдаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 4.1; terra project/compareGeom documentation. Clarifies CRS assignment in SEEC 3. -->
+Бардык предиктор катмарлары төмөнкүлөр боюнча шайкеш болушу керек:
+- Координаттар системасы (CRS).
+- Уячанын өлчөмү, тордун башталышы жана чеги.
+- Бирдиктер, даталар жана аныктамалар.
+- Жетишпеген маалыматтар жана жашоо чөйрөсүнүн маскалары.
+
+Маанилерди алардан мурун координаттарды жаңы CRSке которуп, растрларды текшериңиз.
+
+
+## Климаттык карталарды жүктөп, андан кийин маанилерди алыңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Аймак үчүн тандалган WorldClim GeoTIFF катмарларын жүктөп алыңыз. Аларды жашоо чөйрөсүнүн карталары менен шайкештештиргенден кийин:
+
+<!-- Sources: SEEC 1 environmental data; Hijmans & Elith (2023), sections 4.1–4.2; official WorldClim 2.1 GeoTIFF download documentation https://www.worldclim.org/data/worldclim21.html. Illustrative code only: these WorldClim files are not supplied with the lecture. The current practical retains its existing synthetic predictors pending revision. -->
+```r
+climate <- terra::rast(c("wc2.1_30s_bio_6.tif",
+                         "wc2.1_30s_bio_12.tif"))
+names(climate) <- c("bio6", "bio12")
+values_at_sites <- terra::extract(climate, site_points)
+```
+<!-- Section structure: SEEC 1, "Eight steps to your own SDM" overview. -->
+- Ар бир табылуу жана фондук жер климаттык маанилерди өзүнүн уячасынан алат.
+- Трансект үчүн анын ортоңку чекитин же участок боюнча жалпыланган маанини колдонууну чечиңиз.
+- Ири уяча дарыя жээгинин майда жашоо чөйрөсүн ажырата албашы мүмкүн.
+
+
+# 3. Фондук тандоолор
+
+## Фон эмне берет?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Жазуулардын 60%ы өсүмдүгү калың өскөн дарыя участокторунда деп элестетиңиз.
+
+<!-- Sources: SEEC 1, background samples; Hijmans & Elith (2023), chapter 3; Merow et al. (2013), section II and figure 1. Original numbers. -->
+```{r available, fig.height=2.4, out.height="1.25in"}
+style(c(1,2))
+barplot(c(60,80),names.arg=c('Records','Available'),ylim=c(0,100),
+ col=c(rd,bl),ylab='Dense-cover share (%)',main='Dense cover is common')
+barplot(c(60,20),names.arg=c('Records','Available'),ylim=c(0,100),
+ col=c(rd,bl),ylab='Dense-cover share (%)',main='Dense cover is uncommon')
+```
+Жазуулардын бирдей пайызы ар бир ландшафтта ар башка маанини билдирет. Фон түрдүн жоктугун эмес, салыштыруу үчүн жеткиликтүү шарттарды сүрөттөйт.
+
+\scriptsize
+Графиктеги жазуулар: «Dense cover is common» - калың жамынгы көп кездешет; «Dense cover is uncommon» - калың жамынгы сейрек кездешет; «Records» - жазуулар; «Available» - жеткиликтүү; «Dense−cover share (%)» - калың жамынгынын үлүшү (%).
+
+## Фон - бул белгилүү жоктук эмес
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC 1, background samples; Hijmans & Elith (2023), chapter 3; Merow et al. (2013), section III.A; Franklin (2009), section 8.3. -->
+- Фондук чекиттер тандалган салыштыруу аймагынан алынат.
+- Алардын айрымдары ээленген жерлерге, анын ичинде түр катталган уячаларга түшүшү мүмкүн.
+- Алар айлана-чөйрөнү сүрөттөйт; түрдүн жоктугун далилдебейт.
+- Псевдо-жоктуктар - бул салыштыруу үчүн жасалма жазуулар; аларды тандоо эрежелери ар түрдүү.
+- Абдан ылайыксыз жерлерден гана тандоо айырмалоону жеңил кылып көрсөтүшү мүмкүн. Биз жоопту «бар/жок» эмес, «бар/фон» деп белгилейбиз.
+- Эгер сизде изилдөөдөн алынган ишенимдүү «жок» маалыматтары болсо, аларды колдонуңуз.
+
+
+## Жазуулар адамдардын кайда издегенин да көрсөтөт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 2.7; Merow et al. (2013), section III.D; SEEC 2 bias. Original illustration. -->
+```{r bias, out.height="1.25in"}
+style(c(1,3)); x<-seq(0,10,length.out=100)
+plot(x,rep(.5,100),type='l',lwd=3,col=bl,ylim=c(0,1),
+ xlab='Distance from road',ylab='Relative level',main='Species use')
+plot(x,exp(-x/3),type='l',lwd=3,col=rd,ylim=c(0,1),
+ xlab='Distance from road',ylab='',main='Recording effort')
+plot(x,.5*exp(-x/3),type='l',lwd=3,col=bl,ylim=c(0,1),
+ xlab='Distance from road',ylab='',main='Expected records')
+```
+Бул жерде түр жолду артык көрбөйт. Жазуулар ошондой көрсөтөт, анткени изилдөө аракети жолдон алыстаган сайын азаят.
+
+\scriptsize
+Графиктеги жазуулар: «Species use» - түрдүн колдонуусу; «Recording effort» - каттоо аракети; «Expected records» - күтүлгөн жазуулар; «Distance from road» - жолдон аралык; «Relative level» - салыштырмалуу деңгээл.
+
+## Тууралоодон мурун системалуу четтөөнү азайтыңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC 1, background samples and target-group sampling; Hijmans & Elith (2023), section 2.7; Merow et al. (2013), section III.D; SEEC 2 target-group sampling. -->
+<!-- Section structure: SEEC 1, "Eight steps to your own SDM" overview. -->
+- Жазууларды географиялык жана айлана-чөйрөлүк градиенттер боюнча чогултуңуз.
+- Издөө маршруттарын жана аракетти, анын ичинде ийгиликсиз издөөлөрдү жазыңыз.
+- Бир эле далилдин кайталанган жазууларын алып салыңыз.
+- Белгилүү каттоо аракетине дал келген фонду колдонууну карап көрүңүз.
+- Тектеш түрлөрдүн жазуулары, эгер алардын каттоодогу четтөөсү окшош болсо гана пайдалуу. Жыш жазууларды сейректетүү барылбаган дарыялар жөнүндө маалымат жарата албайт.
+
+
+# 4. Изилдөө аймагынын чеги
+
+## Салыштыруу аймагы суроонун өзүн өзгөртөт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), chapter 3; Franklin (2009), sections 4.4.5 and 8.3; SEEC 1 extent. Original schematic. -->
+```{r domain, out.height="1.25in"}
+style(c(1,2))
+for(i in 1:2) {
+ plot(0,0,type='n',xlim=c(0,10),ylim=c(0,6),axes=FALSE,xlab='',ylab='',
+ main=c('Entire landscape','River corridor')[i])
+ rect(0,0,10,6,col='grey94',border='grey70')
+ xx<-seq(0,10,length.out=100); yy<-3+sin(xx)
+ lines(xx,yy,lwd=12,col='lightblue')
+ if(i==1) {set.seed(5); points(runif(90,0,10),runif(90,0,6),pch=16,col=bl,cex=.5)}
+ if(i==2) points(xx[seq(2,98,3)],yy[seq(2,98,3)],pch=16,col=bl,cex=.6)
+ points(c(2,4,7,9),3+sin(c(2,4,7,9)),col=rd,pch=16)
+}
+```
+Сол жакта: суу менен байланышкан жашоо чөйрөсү калган бардык нерселерге салыштырылат. Оң жакта: дарыя чөйрөлөрүнүн ортосундагы айырмачылыктар, бул биздин жашоо чөйрөсүнүн ылайыктуулугу жөнүндөгү суробуз.
+
+\scriptsize
+Сүрөттөгү жазуулар: «Entire landscape» — бүт ландшафт; «River corridor» — дарыя коридору.
+
+## Экологиялык жактан негизделген чекти аныктаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), chapters 3–4 and 10; Merow et al. (2013), section III.A; SEEC 1 extent. -->
+<!-- Section structure: SEEC 1, "Eight steps to your own SDM" overview. -->
+- Чечим кабыл алынуучу аймакты жана түрдүн жете алуу ыктымалдыгын эске алыңыз.
+- Суу жыйноочу алаптардын байланыштарын, тоскоолдуктарды жана маалыматтар камтыган мезгилди карап чыгыңыз.
+- Чекти аткаруу көрсөткүчүн максималдаштыруу үчүн гана тандабаңыз.
+- Моделди тууралоо аймагын жаңы божомол аймагынан бөлүңүз.
+- Негиздүү альтернативдүү чектерди документтеп, сынап көрүңүз.
+
+
+# 5. Маалыматтарды тазалоо
+
+## Табылуу жазуулары сапатты көзөмөлдөөнү талап кылат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), sections 2.1–2.6; SEEC 1 cleaning; Davletbakov, Monitoring of otter_AD.docx; Review of national methodologies, section 7. -->
+Аныктаманы, координаттарды, датаны, ыкманы жана далилди бирге сактаңыз.
+- Аныктаманы текшериңиз; белгисиз издерди жана маектен алынган билдирүүлөрдү белгилеңиз.
+- Алмашып калган координаттарды, жетишпеген жайгашкан жерлерди жана кайталанууларды текшериңиз.
+- Жайгашкан жердин тактыгын картанын чечилишине дал келтириңиз.
+- Жазуулардын даталарын айлана-чөйрө маалыматтарына дал келтириңиз. Түп нуска маалыматтарды жана ар бир алып салуунун түшүндүрмөсүн сактаңыз.
+
+
+## Корреляцияланган предикторлор маалыматты кайталайт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC 1, data cleaning; Dormann (2011), collinearity; Franklin (2009), section 5.5; Hijmans & Elith (2023), section 4.2. Original illustration. -->
+```{r correlation, fig.height=2.3, out.height="1.25in"}
+style(); x<-seq(1.8,3.4,length.out=60)
+plot(x,18-6*x+.2*sin(x*30),pch=16,col=bl,
+ xlab='Elevation (km)',ylab='Temperature (degrees C)',
+ main='Two measures of a similar gradient')
+```
+<!-- Section structure: SEEC 1, "Eight steps to your own SDM" overview. -->
+Экөөнү тең кошуу алардын өзүнчө таасирлерин туруксуз кылышы мүмкүн. Экологиялык жактан пайдалуураак предикторду тандаңыз. Тандооңуздун натыйжага сезгичтигин текшериңиз.
+
+\scriptsize
+Графиктеги жазуулар: «Two measures of a similar gradient» — окшош градиенттин эки көрсөткүчү; «Elevation (km)» — бийиктик (км); «Temperature (degrees C)» — температура (°C).
+
+# 6. Моделдөө
+
+## Моделдердин бир нече топтору
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), chapter 6; Franklin (2009), chapters 6–8; Dormann (2011), model type. -->
+| Ыкма | Негизги идея |
+| :--- | :--- |
+| Конверт / BIOCLIM | Белгилүү табылуулардагы шарттар менен салыштыруу |
+| GLM | Жөнөкөй, алдын ала аныкталган байланышты тууралоо |
+| GAM | Жылмакай, ийкемдүүрөөк ийри сызыктарды тууралоо |
+| Дарактар / токойлор | Бөлүү («эгер–анда») шарттары топторду түзөт |
+| MaxEnt | Табылууларды фон менен салыштыруу |
+
+Ар бир ыкма үчүн маалыматтардын сапаты, изилдөө аймагынын чеги жана баалоо маанилүү. Биз GLMди карап чыгып, андан кийин MaxEntти киргизебиз.
+
+
+## Айлана-чөйрөлүк конверттер: баштапкы идея
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 6.2; Franklin (2009), section 8.2. Rectangle is an envelope illustration, not the full BIOCLIM algorithm. -->
+```{r envelope, fig.height=2.4, out.height="1.25in"}
+style(); set.seed(12); a<-runif(35,25,90); b<-runif(35,2,3)
+plot(a,b,pch=16,col=bl,xlim=c(0,100),ylim=c(1.5,3.5),
+ xlab='Cover (%)',ylab='Elevation (km)',main='Illustrative environmental envelope')
+rect(min(a),min(b),max(a),max(b),border=rd,lwd=2)
+points(c(55,10),c(2.5,3.2),pch=8,cex=1.5)
+```
+Катталган диапазондун ичинде болуу ээленген дегенди билдирбейт. Сейрек жазуулар диапазондун бир бөлүгүн өткөрүп жибериши мүмкүн; четтеги маанилер аны абдан кеңейтиши мүмкүн.
+
+\scriptsize
+Графиктеги жазуулар: «Illustrative environmental envelope» — айлана-чөйрөлүк конверттин мисалы; «Cover (%)» — жамынгы (%); «Elevation (km)» — бийиктик (км).
+
+## Регрессия жазууларды предикторлор менен байланыштырат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Жалпыланган сызыктуу модель (GLM) бинардык жоопту жашоо чөйрөсү менен байланыштыра алат. Кемчиликсиз «бар - жок» маалыматтары менен логистикалык регрессия кездешүү ыктымалдыгын моделдейт.
+
+Дээрлик бардык чыныгы «бар - жок» маалыматтары менен ал катталган аныктоолорду катталган аныкталбоолордон айырмалайт.
+
+«Бар - фон» маалыматтары менен ал катталган аныктоолорду тандалган фондон айырмалайт.
+
+<!-- Sources: Hijmans & Elith (2023), sections 5.1 and 6.3.1; Franklin (2009), section 6.3. -->
+```r
+pb ~ cover + elev_km
+```
+pb табылуу жазуусу үчүн 1, фондук сап үчүн 0 болот.
+
+
+## Экология талап кылса, ийри сызыкка жол бериңиз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 6.3; Franklin (2009), section 6.3; Dormann (2011), model formulation. -->
+```r
+pb ~ cover + elev_km + I(elev_km^2)
+```
+- cover: моделдин байланыш шкаласында өсүүчү же азаюучу салым.
+- elev_km: бийиктиктин салымы.
+- I(elev_km^2): ийрилик кошуп, орто деңгээлдеги оптимумга жол берет.
+
+Эки коэффициентти өзүнчө эмес, бийиктиктин биргелешкен ийри сызыгын чечмелеңиз. Мүчөлөрдү кошуу көбүрөөк маалыматты талап кылат.
+
+
+## Ашыкча ийкемдүүлүк ызы-чууну тууралайт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 5.3; Franklin (2009), chapters 6–7 and 9; Dormann (2011), model simplification. Illustrations, not actual fits. -->
+```{r complexity, out.height="1.25in"}
+style(); x<-seq(0,1,length.out=100)
+plot(x,plogis(-3+6*x),type='l',lwd=3,col=bl,ylim=c(0,1),
+ xlab='Environmental gradient',ylab='Suitability',main='Illustrative fitted shapes')
+lines(x,pmin(.98,pmax(.02,plogis(-3+6*x)+.17*sin(45*x))),col=rd,lwd=2)
+legend('topleft',c('Simple pattern','Chasing fluctuations'),col=c(bl,rd),lwd=2,bty='n')
+```
+Окутуучу жазууларга абдан жакын тууралоо башка жерлерде начар божомол бериши мүмкүн. Ийкемдүүлүктү моделди тууралоодон четке калтырылган маалыматтар менен текшериңиз.
+
+\scriptsize
+Графиктеги жазуулар: «Illustrative fitted shapes» - тууралган формалардын мисалы; «Environmental gradient» - айлана-чөйрө градиенти; «Suitability» - ылайыктуулук; «Simple pattern» - жөнөкөй үлгү; «Chasing fluctuations» - термелүүлөрдүн артынан түшүү.
+
+## MaxEnt: «бар - фон» идеясы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 6.4.1; Franklin (2009), section 8.3.4; Merow et al. (2013), sections II–III. -->
+MaxEnt табылуулардагы шарттарды фондо жеткиликтүү болгон шарттар менен салыштырат.
+- Ал предикторлордун жөнөкөй жана ийкемдүү өзгөртүүлөрүн айкалыштыра алат.
+- Регуляризация ашыкча тууралоону азайтуу үчүн татаалдыкты жазалайт.
+- Фондун чеги жана каттоодогу четтөө дагы эле натыйжага таасир этет.
+- Ал табылуулардын негизинде гана байкалбай калган аныктоолорду баалай албайт.
+
+Ыктымалдык катары күчтүүрөөк чечмелөө негизделбесе (бул болушу күмөн), натыйжаны салыштырмалуу ылайыктуулук катары караңыз.
+
+
+## MaxEnt: эмне максималдаштырылат?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Merow, Smith & Silander (2013), section II.A.3 (entropy in geographical space), equations 4–6, and section III.C (regularisation); Franklin (2009), section 8.3.4. Simplified conceptual explanation; "least concentrated" assumes a uniform geographical baseline. -->
+MaxEnt - максималдуу энтропия (maximum entropy) дегенди билдирет.
+1. Ландшафт боюнча салыштырмалуу салмактардан баштаңыз. Бир калыптагы фон болгондо, аянты бирдей уячалардын салмактары башында бирдей болот.
+2. Табылууларды айлана - чөйрөнүн орточо маанилерин чектөө үчүн колдонуңуз: мисалы, моделдин салмактанган орточо жамынгысы катталган табылуулардагы жамынгыга окшош болушу керек.
+3. Негизсиз деталдарды кошпостон, ушул маалыматка шайкеш келген салмактардын эң аз топтолгон бөлүштүрүлүшүн тандаңыз.
+
+Регуляризация татаал байланыштарга бөгөт коёт.
+
+
+## MaxEnt: жазуулар уячалардын салмагын кантип өзгөртөт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Аянты бирдей төрт дарыя уячасынын жабуусу ар башка. Катталган табылуулардагы орточо жабуусу 70% деп алалы.
+
+<!-- Sources: Merow, Smith & Silander (2013), section II.A.3 and equations 1, 5–6. Original four-cell calculation: uniform geographical baseline, one linear cover feature, exact mean constraint and no regularisation. An illustrative maximum-entropy distribution, not a fitted otter model. -->
+```{r maxent-weights, fig.height=2.8, out.height="1.25in"}
+cover_cells <- c(10,30,60,90)
+# The maximum-entropy weights have an exponential form. Find the
+# coefficient that makes the predicted weighted mean cover exactly 70%.
+cell_weights <- function(b) {
+ w <- exp(b * (cover_cells/100)); w/sum(w)
+}
+b_demo <- uniroot(function(b) sum(cover_cells*cell_weights(b))-70,
+                  interval=c(0,20),tol=1e-10)$root
+weights_demo <- cell_weights(b_demo)
+stopifnot(abs(sum(weights_demo)-1)<1e-8,
+          abs(sum(cover_cells*weights_demo)-70)<1e-6)
+style(c(1,2)); par(mar=c(3.5,3.7,3,0.8))
+for(i in 1:2) {
+ w <- if(i==1) rep(.25,4) else weights_demo
+ barplot(w,names.arg=paste0(cover_cells,'%'),ylim=c(0,.65),
+  col=if(i==1) 'grey75' else bl,xlab='Cover in each river cell',
+  ylab='Relative cell weight',
+  main=c('Equal initial weights','Weights informed by presences')[i],cex.main=.9)
+ mtext(sprintf('Weighted mean cover: %.1f%%',sum(cover_cells*w)),
+       side=3,line=.25,cex=.8)
+}
+```
+Жабуусу жогору уячалар салмак алат, бирок төртөө тең жазуу боло турган мүмкүн болгон жер бойдон калат. Чыныгы MaxEnt моделдери бир нече айлана-чөйрөлүк белгилерди айкалыштырат.
+
+\scriptsize
+Графиктеги жазуулар: «Equal initial weights» - бирдей баштапкы салмактар; «Weights informed by presences» - табылуулардын негизинде аныкталган салмактар; «Weighted mean cover: 47.5% / 70.0%» - салмактанган орточо жамынгы: 47,5% / 70,0%; «Cover in each river cell» - ар бир дарыя уячасындагы жамынгы; «Relative cell weight» - уячанын салыштырмалуу салмагы.
+
+## MaxEnt жөндөөлөрү - бул моделдөө чечимдери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Merow et al. (2013), sections III.A–III.E; SEEC 1 MaxEnt; maxnet documentation. -->
+- Белгилер (features): уруксат берилген формалар, мисалы, сызыктуу же ийри жооптор.
+- Регуляризация: татаалдык үчүн жазанын күчү.
+- Фон: салыштыруу үчүн колдонулган чөйрөлөр.
+- Чыгаруу шкаласы: тууралган божомолдун альтернативдүү өзгөртүүлөрү.
+
+Демейки жөндөөлөр - баштапкы чекит гана. Ар кандай тандооңузду салыштырып, баалаңыз (кийинки бөлүмдү караңыз).
+
+
+## Ансамблдер божомолдорду бириктирет
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 6.5; SEEC 3 slides 8–9 and 19–25; Franklin (2009), chapter 10. -->
+<!-- Section structure: SEEC 1, "Eight steps to your own SDM" overview. -->
+Ансамбль бир нече түзүлгөн моделдин божомолдорун бириктирет.
+- Макулдашуу ошол моделдер боюнча туруктуу үлгүнү көрсөтүшү мүмкүн.
+- Пикир келишпестик моделдөө тандоолоруна сезгичтикти көрсөтөт.
+- Анын курамдык бөлүктөрүн гана эмес, биргелешкен божомолду баалаңыз.
+- Бир жактуу маалыматтарды бөлүшкөн моделдер бири-бирине макул болуп, бирок баары бир жаңылыш болушу мүмкүн.
+
+
+# 7. Моделди текшерүү
+
+## Моделди баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: SEEC 1, checking your model; Hijmans & Elith (2023), section 5.3 and chapter 7; Franklin (2009), chapter 9; Dormann (2011), performance. -->
+Тууралоо: модель өзүнө берилген жазууларды сүрөттөй алабы?
+
+Баалоо: ал мурда көрбөгөн жерлерде пайдалуу үлгүлөрдү божомолдой алабы?
+- Моделдерди тандоодон же жөндөөдөн мурун маалыматтардын бир бөлүгүн четке калтырыңыз.
+- Кайталанган жана жакын жайгашкан көз каранды байкоолорду бирге сактаңыз.
+- Текшерүүнү максаттуу колдонууга дал келтириңиз: жакын жердеги боштуктар, жаңы суу жыйноочу алаптар же башка жыл.
+
+AIC моделдерди салыштыруу үчүн пайдалуу, бирок жаңы аймактарга же шарттарга өткөрүүгө жарамдуулукту баалабайт.
+
+
+## Кокус бөлүү божомолду өтө жеңил кылып көрсөтүшү мүмкүн
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), sections 6.8 and 9.2; Hijmans & Elith (2023), chapter 7; Roberts et al. (2017). Original schematic. -->
+```{r split, out.height="1.25in"}
+style(c(1,2)); set.seed(22); x<-runif(90); y<-runif(90)
+z<-sample(c(bl,rd),90,TRUE)
+for(i in 1:2) {
+ plot(x,y,pch=16,col=if(i==1)z else ifelse(x<.65,bl,rd),axes=FALSE,
+ xlab='',ylab='',main=c('Random split','Spatial separation')[i])
+ if(i==2) abline(v=.65,lty=2)
+ legend('bottomleft',c('Training','Test'),col=c(bl,rd),pch=16,bty='n',cex=.8)
+}
+```
+Жакын участоктордо жашоо чөйрөсү, байкоочулар жана жаныбарлардын кыймылы окшош. Мейкиндик боюнча текшерүү жаңы аймакка божомолдоону жакшыраак чагылдырат.
+
+\scriptsize
+Сүрөттөгү жазуулар: «Random split» - кокус бөлүү; «Spatial separation» - мейкиндик боюнча бөлүү; «Training» - окутуу; «Test» - текшерүү.
+
+## Бир мейкиндик бөлүү - бул биринчи текшерүү гана
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), chapter 9; Dormann (2011), external validation; Roberts et al. (2017). Explicit practical simplification. -->
+Биринчи текшерүүдө суу жыйноочу алапты же ландшафттын бир бөлүгүн буфердик зона менен кошо четке калтырууга болот. Чыныгы долбоор үчүн:
+- Блокторду экологиялык көз карандылыкты жана божомолдоо милдетин эске алып тандаңыз.
+- Бир нече блок же суу жыйноочу алап боюнча кайталаңыз.
+- Жөндөөлөрдү окутуучу маалыматтардын ичинде тууралаңыз.
+- Эң күчтүү текшерүү үчүн көз карандысыз талаа изилдөөлөрүн сактап коюңуз. Мейкиндик боюнча бөлүү туура эмес аныктоону же тандоодогу четтөөнү оңдобойт.
+
+
+## Баалоо көрсөткүчүн (AUC) түзүү: 1-кадам
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Адегенде четке калтырылган участоктордо ишенимдүү «бар - жок» белгилери бар деп алалы. Моделдин баасы кеминде 0,5 болгондо түр бар деп божомолдойбуз.
+
+<!-- Sources: Franklin (2009), section 9.3, Table 9.3 and Figure 9.2; Hijmans & Elith (2023), section 5.3. Original illustrative scores for ten known presences and ten reliable absences; these are not background points. -->
+```{r rates, fig.height=2.2, out.height="1.25in"}
+roc_pres <- c(.95,.90,.85,.80,.75,.70,.65,.60,.40,.20)
+roc_abs <- c(.80,.60,.55,.50,.45,.35,.30,.25,.15,.10)
+cutoff_demo <- .5
+style(); par(mar=c(3.5,5,1.2,0.8))
+plot(NA,xlim=c(0,1),ylim=c(-.6,1.6),axes=FALSE,
+ xlab='Withheld model score',ylab='')
+rect(.5,-.6,1,1.6,col=adjustcolor(grn,.12),border=NA)
+axis(1); axis(2,at=c(0,1),labels=c('Absent','Present'),las=1)
+abline(v=.5,lty=2,col=grn,lwd=2)
+points(roc_pres,rep(1,10),pch=16,col=bl,cex=1.2)
+points(roc_abs,rep(0,10),pch=16,col=rd,cex=1.2)
+text(c(.25,.75),c(1.45,1.45),c('2 missed (FN)','8 correct (TP)'),cex=.85)
+text(c(.25,.75),c(-.45,-.45),c('6 correct (TN)','4 false positives (FP)'),cex=.85)
+```
+TPR (сезгичтик): босогодо же андан жогору болгон табылуулар / бардык табылуулар = 8/10.
+
+FPR (1 − өзгөчөлүк): босогодо же андан жогору болгон жоктуктар / бардык жоктуктар = 4/10.
+
+\scriptsize
+Графиктеги жазуулар: «Withheld model score» - четке калтырылган маалыматтардагы моделдин баасы; «Present» - бар; «Absent» - жок; «2 missed (FN)» - 2 өткөрүлүп жиберилди (жалган терс); «8 correct (TP)» - 8 туура (чыныгы оң); «6 correct (TN)» - 6 туура (чыныгы терс); «4 false positives (FP)» - 4 жалган оң.
+
+## Баалоо көрсөткүчүн (AUC) түзүү: 2-кадам
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Босогону өзгөртүңүз: ар бир босого FPR жана TPR маанилеринин бир жубун берет. ROC (receiver operating characteristic, кабыл алгычтын иштөө мүнөздөмөсү) ийри сызыгы ушул чекиттерди бириктирет.
+
+<!-- Sources: Franklin (2009), section 9.3, Figure 9.2; Hijmans & Elith (2023), section 5.3. Empirical ROC and trapezoidal area using the preceding presence–absence scores, with tied scores included together. AUC agrees with pairwise ranking, ties counted half. -->
+```{r roc, fig.width=4.2, fig.height=3, out.width="48%", out.height="1.25in"}
+cutoffs_demo <- c(Inf,sort(unique(c(roc_pres,roc_abs)),decreasing=TRUE))
+fpr_demo <- vapply(cutoffs_demo,function(t) mean(roc_abs>=t),numeric(1))
+tpr_demo <- vapply(cutoffs_demo,function(t) mean(roc_pres>=t),numeric(1))
+roc_area <- sum(diff(fpr_demo)*(head(tpr_demo,-1)+tail(tpr_demo,-1))/2)
+stopifnot(abs(roc_area-auc_pb(roc_pres,roc_abs))<1e-8)
+style(); par(pty='s',mar=c(3.7,3.7,.6,.6))
+plot(fpr_demo,tpr_demo,type='n',xlim=c(0,1),ylim=c(0,1),
+ xaxs='i',yaxs='i',xlab='FPR (1 - specificity)',ylab='TPR (sensitivity)')
+polygon(c(0,fpr_demo,1),c(0,tpr_demo,0),
+        col=adjustcolor(bl,.16),border=NA)
+abline(0,1,lty=2,col='grey50')
+lines(fpr_demo,tpr_demo,col=bl,lwd=2)
+points(.4,.8,pch=16,col=rd)
+text(.4,.8,'cutoff 0.5',pos=4,cex=.75,col=rd)
+text(.7,.22,sprintf('AUC = %.2f',roc_area),cex=.95,col=bl)
+```
+AUC - ROC ийри сызыгынын астындагы боёлгон аянт. Диагональдын AUC = 0,5; жогорку сол бурчка жакыныраак ийри сызык жакшыраак айырмалоону көрсөтөт.
+
+\scriptsize
+Графиктеги жазуулар: «FPR (1 − specificity)» — FPR (1 − өзгөчөлүк); «TPR (sensitivity)» — TPR (сезгичтик); «cutoff 0.5» — босого 0,5; «AUC = 0.82».
+
+## AUCти чечмелөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 5.3; Franklin (2009), sections 9.3–9.4; Dormann (2011), performance (range clarified). -->
+Четке калтырылган бир табылуу жерин жана бир фондук жерди кокустан тандаңыз.
+
+AUC табылуу канчалык көп учурда жогорураак баа аларын сүрөттөйт (тең чыгуулар жарымы катары эсептелет).
+- 0,5: ушул фонго салыштырмалуу иреттөө жөндөмү жок.
+- 1: четке калтырылган бардык табылуулар бардык фондук жерлерден жогору иреттелет.
+- 0,5тен төмөн болушу мүмкүн: тескери иреттөө.
+
+Фон колдонулганда ROC сызыгынын x огу - бул ченелген жалган оң көрсөткүч эмес, босогодон жогору болгон фондун үлүшү. Ал салыштыруу аймагынан көз каранды.
+
+Бир гана көрсөткүчтү эмес, көбүрөөк текшериңиз. Төмөн баа алган табылуулар бир куймада же бир маалымат булагында топтолгонбу?
+
+
+# 8. Моделди проекциялоо
+
+## Босоголор картаны чечимге айлантат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 5.3; Franklin (2009), section 9.3; Dormann (2011), omission/commission costs. -->
+```{r thresholds, fig.height=2.4, out.height="1.25in"}
+style(); x<-seq(0,100,length.out=100)
+plot(x,plogis(-3+.06*x),type='l',lwd=3,col=bl,
+ xlab='Riparian cover (%)',ylab='Illustrative score')
+abline(h=c(.3,.6),col=c(grn,rd),lty=2,lwd=2)
+legend('topleft',c('Lower cutoff: more sites','Higher cutoff: fewer sites'),
+ col=c(grn,rd),lty=2,bty='n',cex=.85)
+```
+Төмөнкү босоголор белгилүү табылууларды азыраак өткөрүп жиберет, бирок жашоо чөйрөсүнүн көбүрөөк бөлүгүн ылайыктуу деп классификациялайт. Босого биологиялык таралуу аймагынын чегин эмес, чечимди билдирет.
+
+\scriptsize
+Графиктеги жазуулар: «Riparian cover (%)» - жээк боюндагы өсүмдүк жамынгысы (%); «Illustrative score» - шарттуу баа; «Lower cutoff: more sites» - төмөнкү босого: участоктор көбүрөөк; «Higher cutoff: fewer sites» - жогорку босого: участоктор азыраак.
+
+## Ар кандай каталардын кесепеттери ар башка
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), chapter 9; Hijmans & Elith (2023), chapter 3 and section 5.3; Dormann (2011), performance. -->
+| Ката же натыйжа | Жашоо чөйрөсүн картага түшүрүүдөгү кесепети |
+| :--- | :--- |
+| Белгилүү табылуу босогодон төмөн | Колдонулган жашоо чөйрөсү коргоодон чыгып калышы мүмкүн |
+| Ээленбеген участок босогодон жогору | Азыр бош турган ылайыктуу жашоо чөйрөсү болушу мүмкүн |
+| Фон босогодон жогору | Белгисиз: чындыгында ээленген болушу мүмкүн |
+
+Эрежени окутуучу маалыматтарды жана максатты колдонуп тандаңыз; аткарууну четке калтырылган маалыматтарда ченеңиз. Фондук участокторду тастыкталган жалган оңдор катары көрсөтпөңүз.
+
+
+## Маалыматтардан тышкары божомолдоо - бул экстраполяция
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Hijmans & Elith (2023), section 6.5; Franklin (2009), sections 9.2 and 10.2; SEEC 1 extrapolation; Dormann (2011), Figure 13.3 inspiration, newly drawn. -->
+```{r novel, fig.height=2.5, out.height="1.25in"}
+style(); x<-seq(0,100,length.out=100)
+plot(x,plogis(-3+.06*x),type='n',ylim=c(0,1),xlab='Cover (%)',ylab='Score')
+rect(70,0,100,1,col='grey92',border=NA)
+lines(x,plogis(-3+.06*x),col=bl,lwd=3)
+lines(x[x>70],plogis(-3+.06*70-.1*(x[x>70]-70)),col=rd,lwd=2,lty=2)
+rug(seq(5,70,length.out=25)); text(84,.15,'No training
+data',cex=.9)
+```
+Эки ийри сызык тең маалыматтар бар жерде дал келет, ал эми алардан тышкары ажырашат. Тааныш маанилердин жаңы айкалыштары да экстраполяция болушу мүмкүн.
+
+\scriptsize
+Графиктеги жазуулар: «Cover (%)» - жамынгы (%); «Score» - баа; «No training data» - окутуучу маалыматтар жок.
+
+## Картага белгисиздик жөнүндө кошумча маалымат керек
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), chapters 9–10; Dormann (2011), section 13.2.3; SEEC 3 ensembles. -->
+Белгисиздик жазуулардан, предикторлордон, моделди тандоодон жана өткөрүүдөн келип чыгат. Пайдалуу кошумчалар:
+- Окутуучу жана баалоочу жазуулардын жайгашкан жерлери.
+- Тандалган айлана-чөйрөлүк диапазондон тышкаркы аймактар.
+- Моделдердин же кайра тандалган маалымат топтомдорунун ортосундагы айырмачылыктар.
+- Эгер ыкма берсе, ишеним интервалдары.
+
+Моделдин ишеним интервалы катанын бардык булактарын камтыбайт.
+
+
+## Жашоо чөйрөсүнүн өзгөрүүсүн проекциялоо - бул жаныбарларды божомолдоо эмес
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), chapters 1 and 10; Dormann (2011), section 13.3; SEEC 3 future projections. -->
+Биз учурдагы моделге айлана-чөйрөнүн жаңы карталарын бере алабыз. Бул тууралган байланыштар пайдалуу бойдон калат деп болжойт.
+- Жаныбарлар жаңы ылайыктуу болуп калган дарыяларга жетпеши мүмкүн.
+- Тоскоолдуктар, олжо жана куугунтуктоо да өзгөрүшү мүмкүн.
+- Келечектеги чөйрөлөр окутуучу диапазондон тышкары болушу мүмкүн.
+- Ар кандай сценарийлер ар кандай карталарды бериши мүмкүн.
+
+Ылайыктуулуктун өзгөрүүсү - бул популяциянын ченелген тренди эмес.
+
+
+## Ылайыктуу жашоо чөйрөсүнөн бааланган таралууга чейин
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), sections 4.2 and 4.5; Dormann (2011), section 13.3; local occupancy module, "Survey every site, or a subsample?" and "From occupancy probabilities to a range map". Conceptual comparison; no occupancy model is fitted in this lecture. -->
+«Бар - фон» SDM жазуулар менен байланышкан жашоо чөйрөсүн аныктайт. Ал участокту аз колдонууну начар аныктоодон ажырата албайт.
+
+Учурдагы таралууну баалоо үчүн кайталанма изилдөөгө негизделген отурукташуу моделдери, алардын божомолдору аткарылганда, адатта, күчтүүрөөк далил берет:
+- Аныктоолорду жана аныкталбоолорду участокту колдонууну жана аныктоону баалоо үчүн колдонуңуз.
+- Жашоо чөйрөсү менен байланыштарды трансекттердин репрезентативдүү бөлүгүндө тууралаңыз.
+- Картага түшүрүлгөн ковариаттарды колдонуп, изилденбеген участоктордо участокту колдонууну божомолдоңуз. Эки ыкма тең жакшы камтууну жана мейкиндик божомолдорун текшерүүнү талап кылат.
+
+
+## Пайдалуу SDM отчету эмнени камтыйт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Franklin (2009), chapter 10; Hijmans & Elith (2023), workflow. Original checklist. -->
+- Суроо, түр, мезгил, мейкиндик бирдиги жана аймак.
+- Жазуулардын булактары, текшерүү жана алынып салынгандар.
+- Предикторлор, фон жана моделдин жөндөөлөрү.
+- Мейкиндик баалоонун дизайны, натыйжалары жана чектөөлөрү.
+- Үзгүлтүксүз божомолдор, белгисиздик жана экстраполяция белгилери.
+- Талаада текшерүү планы жана жашоо чөйрөсүн коргоо үчүн мааниси.
+
+Иш кайталанып жасала тургандай болушу үчүн маалыматтарды, кодду жана документтелген моделдөө тандоолорун сактаңыз.
+
+Кийинки тема: R программасында SDMди тууралоо, картага түшүрүү жана баалоо.
+
+
+## Окуу материалдары жана ресурстар
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Sources: Supplied PDFs; official terra and maxnet documentation. -->
+- [UCT SEEC toolbox семинарлары](https://science.uct.ac.za/seec/toolbox)
+- Hijmans C Elith (2023). Species Distribution Models: R боюнча практикалык колдонмо.
+- Franklin (2009). Mapping Species Distributions, 3–5, 9–10-бөлүмдөр.
+- Dormann (2011). Modelling Species’ Distributions.
+- Merow, Smith C Silander (2013). A practical guide to MaxEnt.
+- [WorldClim: BIOCLIM өзгөрмөлөрү жана климаттык растрлар.](https://www.worldclim.org/data/bioclim.html)
+
+

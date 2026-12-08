@@ -1,0 +1,126 @@
+/*-- scss:defaults --*/
+
+// Palette extracted from images/CREEM_badge.png
+$creem-navy:       #38539D;
+$creem-sky-blue:   #219CE6; // brightened/saturated from the logo's #5AA7D5 for more visual pop
+$creem-lime-green: #8CC72A;
+$creem-teal-green: #177470; // adjusted from the logo's #1B625E
+$creem-dusty-pink: #C99796;
+$creem-maroon:     #910F37;
+
+$primary:   $creem-sky-blue;
+$secondary: $creem-navy;
+$success:   $creem-lime-green;
+$info:      $creem-teal-green;
+$warning:   #FFC107;
+$danger:    $creem-maroon;
+
+$link-color: $secondary;
+
+// Headings pick up the primary brand color, as in cerulean (headings use $primary there)
+$headings-color: $primary;
+
+// Inline code accent color, echoing cerulean's convention of a distinct code hue
+$code-color: $creem-teal-green;
+
+// Callout colors: these drive the border, header tint, and icon together,
+// so set them here rather than patching border-left-color separately.
+$callout-color-note:      $creem-teal-green;
+$callout-color-tip:       $creem-lime-green;
+$callout-color-caution:   $creem-dusty-pink;
+$callout-color-warning:   $creem-dusty-pink;
+$callout-color-important: $creem-maroon;
+
+/*-- scss:mixins --*/
+
+@mixin btn-shadow($color) {
+  @include gradient-y-three-colors(tint-color($color, 16%), $color, 60%, shade-color($color, 6%));
+}
+
+@mixin btn-shadow-hover($color) {
+  @include gradient-y-three-colors($color, shade-color($color, 5%), 60%, shade-color($color, 15%));
+}
+
+@mixin btn-shadow-active($color) {
+  @include gradient-y-three-colors(shade-color($color, 20%), shade-color($color, 20%), 60%, shade-color($color, 30%));
+}
+
+/*-- scss:rules --*/
+
+$text-shadow: 0 1px 0 rgba(0, 0, 0, .05);
+
+// Navbar: subtle gradient + text shadow, matching cerulean's treatment
+.navbar {
+  @each $color, $value in $theme-colors {
+    &.bg-#{$color} {
+      @include btn-shadow($value);
+    }
+  }
+}
+
+.navbar-brand,
+.nav-link {
+  text-shadow: $text-shadow;
+}
+
+// Buttons: gradient shadow states per theme color, as in cerulean
+.btn {
+  text-shadow: $text-shadow;
+}
+
+.btn-secondary,
+.btn-outline-secondary {
+  color: $gray-700;
+}
+
+@each $color, $value in $theme-colors {
+  .btn-#{$color} {
+    @include btn-shadow($value);
+  }
+
+  .btn-#{$color}:hover {
+    @include btn-shadow-hover($value);
+  }
+
+  .btn-#{$color}:active {
+    @include btn-shadow-active($value);
+  }
+
+  .btn-check:checked + .btn-#{$color} {
+    @include btn-shadow-active($value);
+  }
+}
+
+// Dropdowns: hover state uses primary, as in cerulean
+.dropdown-menu .dropdown-header {
+  color: $gray-600;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  color: $white;
+  background-color: $primary;
+}
+
+// Code blocks: subtle tint of primary behind code chunks, accent-colored inline code
+pre.sourceCode,
+div.sourceCode {
+  background-color: tint-color($primary, 90%);
+  border-left: 3px solid $primary;
+}
+
+code {
+  color: $code-color;
+}
+
+// Typography: headings on colored backgrounds stay white, as in cerulean
+.bg-primary,
+.bg-success,
+.bg-info,
+.bg-warning,
+.bg-danger,
+.bg-dark {
+  h1, h2, h3, h4, h5, h6 {
+    color: $white;
+  }
+}

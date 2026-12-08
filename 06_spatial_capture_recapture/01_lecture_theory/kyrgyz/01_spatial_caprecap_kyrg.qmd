@@ -1,0 +1,695 @@
+---
+title: Мейкиндиктик кармоо–кайра кармоо моделдери (Spatial Capture–Recapture, SCR)
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 6 -модуль
+mainfont: Arial
+sansfont: Arial
+monofont: Menlo
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{arydshln}
+        \usepackage{animate}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        \newcommand{\roomyitems}[1][0.65em]{\renewcommand{\tightlist}{\setlength{\itemsep}{#1}\setlength{\parskip}{0pt}}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: t
+urlcolor: teal
+---
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+library(knitr)
+library(secr)
+library(dplyr)
+library(ggplot2)
+library(MASS)
+
+knitr::opts_knit$set(global.par = TRUE)
+
+def.chunk.hook <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(
+  chunk = function(x, options) {
+    x <- def.chunk.hook(x, options)
+    chunk_size <- if (is.null(options$size)) "normalsize" else options$size
+    ifelse(
+      chunk_size != "normalsize",
+      paste0("\n \\", chunk_size, "\n\n", x, "\n\n \\normalsize"),
+      x
+    )
+  }
+)
+
+hook_output <- knit_hooks$get("output")
+knit_hooks$set(output = function(x, options) {
+  lines <- options$output.lines
+  if (is.null(lines)) {
+    return(hook_output(x, options))
+  }
+  x <- unlist(strsplit(x, "\n"))
+  more <- "..."
+  if (length(lines) == 1) {
+    if (length(x) > lines) {
+      x <- c(head(x, lines), more)
+    }
+  } else {
+    x <- c(more, x[lines], more)
+  }
+  x <- paste(c(x, ""), collapse = "\n")
+  hook_output(x, options)
+})
+
+# Paths are relative to this lecture's directory during Quarto rendering.
+traps_df <- read.csv("../../data/practical/snow_leopard_traps.csv")
+caps_df <- read.csv("../../data/detections.csv")
+```
+
+## Окуунун натыйжалары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+Ушул лекция жана практикалык сабак аяктагандан кийин сиз төмөнкү көндүмдөргө ээ болосуз:
+
+- Мейкиндиктик кайра кармоолор жаныбарлардын жыштыгын жана санын баалоого кантип жардам берерин түшүндүрүү.
+- Жаныбарлардын кездешүү тарыхтарын түшүнүү жана аларды эсепке алуу маалыматтарынан түзө билүү.
+- Активдүүлүк борборлорун, аралыкка көз каранды табууну жана абал мейкиндигин (state space) түшүндүрүү.
+- Ылайыктуу эсепке алуу ыкмаларын жана особдорду ишенимдүү аныктоонун (ID) зарылдыгын таануу.
+- SCRдин негизги божомолдорун жана алардын эсепке алууну пландоо үчүн кесепеттерин түшүндүрүү.
+- Пландоонун жана маалыматтар менен иштөөнүн төрт кадамдуу иш тартибин колдонуп, талаа эсепке алуусунун планын түзүү.
+- secr пакетинин жардамы менен R тилинде жөнөкөй SCR моделдерин тууралоо, салыштыруу жана чечмелөө.
+
+
+## Мейкиндиктик кармоо - кайра кармоо (SCR)
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\small
+\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamerfont{itemize/enumerate subbody}{size=\footnotesize}
+
+- Мейкиндиктик так жолугушуу тарыхтарын колдонот
+    - алар 3 өлчөмдүү $[n,J,K]$ массив менен толук сүрөттөлөт
+    - ким табылган (особь, $i=1,\dots,n$)
+    - качан (эсепке алуу мезгили, $k=1,\dots,K$)
+    - жана эң маанилүүсү - кайда (тузак, $j=1,\dots,J$)
+
+\vspace{0.2em}
+
+- Төмөнкүлөрдүн биргелешкен моделин түзүү үчүн:
+    - жаныбарлар мейкиндикте кантип бөлүштүрүлгөнүн сүрөттөгөн жыштык модели
+    - ошол жаныбарларды табуу ыктымалдыктарын сүрөттөгөн табуу модели
+
+\vspace{0.2em}
+
+- Бул бир катар экологиялык теорияларды текшерүүгө мүмкүндүк берет:
+    - жыштык, сан, демография
+    - жыштыктын мейкиндиктик өзгөрмөлүүлүгү
+    - мейкиндикти пайдалануу
+    - ландшафттын байланыштуулугу
+    - жылыш/таралуу
+
+
+## SCR маалыматтарын чогултуу ыкмалары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\small
+\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamerfont{itemize/enumerate subbody}{size=\footnotesize}
+
+Мейкиндиктик кармоо - кайра кармоо маалыматтарын алуунун көптөгөн талаа ыкмалары бар:
+
+- тирүүлөй кармоо (түз)
+    - физикалык белгилөө
+    - мис., кулак белгилери, канаттуулардын шакекчелери, PIT белгилер…
+
+\vspace{0.2em}
+
+- пассивдүү табуу (түз)
+    - мүнөздүү табигый белгилер/үндөр боюнча аныктоо
+    - мис., фотокапкандар
+    - мис., үн жазгычтар
+
+\vspace{0.2em}
+
+- инвазивдүү эмес генетикалык тандоо (кыйыр)
+    - генотип боюнча аныктоо
+    - мис., сызыктуу трансекталардан чогултулган заңдар
+    - мис., жүн кармагычтардан алынган жүн
+    - мис., жыт белгилеген жерлерден алынган заара
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.5cm, yshift=1.5cm] at (current page){
+\includegraphics[height=0.79in]{../../figures/tiger.jpg}};
+\node[xshift=3.5cm, yshift=-0.8cm] at (current page){
+\includegraphics[height=0.79in]{../../figures/hair.jpg}};
+\node[xshift=4.52cm, yshift=-2.9cm] at (current page){
+\includegraphics[height=0.79in]{../../figures/eartag.jpg}};
+\node[xshift=2.7cm, yshift=-2.9cm] at (current page){
+\includegraphics[height=0.79in]{../../figures/scat.jpg}};
+\end{tikzpicture}
+
+
+## Мисал: илбирс - фотокапкандар
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\vspace{0.2em}
+\roomyitems[0.35em]
+
+**Табигый белгилер жаныбарды аныктайт.**
+
+\vspace{0.2em}
+
+- Фотокапкандарды тоолуу ландшафт боюнча жайгаштырыңыз; станциялардын жайгашкан жерин, иштеген күндөрүн жана ар бир жолугушууну каттаңыз.
+- Ошол эле мышыкты ар кайсы станцияларда аныктоо үчүн капталдагы такталардын үлгүлөрүн салыштырыңыз.
+- Особдордун жолугушуу тарыхтарын фотокапкан станцияларын чекиттик детекторлор катары колдонуп талдаңыз (кыска убакыттагы кайталанган сүрөттөр - бир жолугушуу).
+- Фотокапкандарды ар кайсы камераларда кайра кармоолор ыктымал болгондой жайгаштырыңыз.
+
+<!-- Local context: ../slt_material/Fauna Species Bibliography and Conservation
+Actors in Kyrgyzstan.docx, snow leopard section (including Sarychat-Ertash
+camera monitoring). Field/method source: Sharma et al. (2020), PAWS Guidelines,
+https://globalsnowleopard.org/gslep-projects/paws/paws-resources/, printed pp. 20--27, 33--36.
+Illustrative survey, not a reported Kyrgyzstan estimate. This is the method
+used in the practical. Do not treat photographs in a burst as independent
+counts, or assume opposite flanks can always be matched. -->
+
+
+## Мисал: суу кундузу - заңдан алынган ДНК
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\vspace{0.2em}
+\roomyitems[0.35em]
+
+**Генетикалык өздүк көрүнгөн табигый белгилерди алмаштырат.**
+
+\vspace{0.2em}
+
+- Жергиликтүү дарыя жээгиндеги издерди эсепке алууну жаңы заңдарды чогултуу менен кеңейтиңиз, үлгүлөрдүн жайгашкан жерин жана изилденген маршруттардын GPS тректерин каттаңыз.
+- Лабораториялык талдоо түрдү жана особдорду аныктайт. Ар кайсы жерлердеги бир эле суу кундузунун ДНКсы мейкиндиктик кайра кармоолорду берет.
+- Табууларды кайда изилденгени менен бирге талдаңыз.
+- Аралыктарды жана жашоо чөйрөсүн аныктоодо дарыя тармагы боюнча жылышты эске алыңыз.
+
+<!-- Local context: Davletbakov, A. T. / Ilbirs Foundation, Instructions for
+monitoring the Central Asian otter, ../slt_material/methodology in English/
+ Monitoring of otter_AD.docx: riverbank routes, spraints, tracks and cameras.
+DNA collection and SCR are proposed extensions, not claims about that protocol.
+Method example: Murphy, S. M., Adams, J. R., Waits, L. P. & Cox, J. J. (2021).
+Evaluating otter reintroduction outcomes using genetic spatial capture--recapture
+modified for dendritic networks. Ecology and Evolution 11: 15047--15061.
+https://doi.org/10.1002/ece3.8187
+That study concerns North American river otters, NOT Kyrgyzstan's Lutra lutra;
+the transferable lesson is network geometry, not a validated local model.
+The appropriate model depends on whether local movement is river-confined.
+Genotyping quality, sample age and repeat collection of the same deposit need
+protocols. A network density denominator must be explicit (e.g. otters/100 km). -->
+
+
+## Мисал: чөл эчкемери - белгиленген жаныбарлар
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\vspace{0.2em}
+\roomyitems[0.35em]
+
+**Жеке белги кайталанган издөөлөрдү SCR үчүн пайдалуу кыла алат.**
+
+\vspace{0.2em}
+
+- Даярдалган, уруксаты бар топ эчкемерлерди кармап, уникалдуу белгилеп, кармалган жерлерине кайра коё берет.
+- Картага түшүрүлгөн издөө аймактарына кайра барыңыз; ар бир белгиленген жаныбардын IDсин жана так жайгашкан жерин издөөнүн камтуусу жана аракети менен бирге каттаңыз.
+- Буларды туруктуу фотокапкан станцияларынын жазуулары катары эмес, аянт боюнча издөөдөгү табуулар катары талдаңыз.
+
+<!-- Local context: Davletbakov, A. T. (2026), Guidelines for monitoring the
+abundance and range of Desert monitor (Varanus griseus caspius) within the
+Kyrgyz Republic, ../slt_material/methodology in English/Monitor Lizard_AD.docx:
+visual routes, tracks/burrows, GPS, photographs and temperature/activity.
+This is a hypothetical extension requiring species-specific marking and
+feasibility assessment, not an existing local SCR protocol or a handling lesson.
+Method source: Efford, M. (2011). Estimation of population density by spatially
+explicit capture--recapture analysis of data from area searches.
+Ecology 92: 2202--2207. https://doi.org/10.1890/11-0332.1
+Its reptile example is the flat-tailed horned lizard, NOT Varanus griseus.
+See also Efford, Polygon and transect detectors in secr:
+https://www.otago.ac.nz/density/pdfs/secr-polygondetectors.pdf
+Do not assume the species' stripes alone give validated individual photo-ID.
+Record searched areas, including visits without detections; capture locations
+alone do not define effort. Area search differs from single-catch trap sampling. -->
+
+
+## Түшүнүктөр
+
+
+\vspace{5.6em}
+\roomyitems[1.1em]
+
+1. Экологиялык эсепке алуулар жана тандоо
+2. Кармоо - кайра кармоо эсепке алуулары
+3. Мейкиндиктик кармоо - кайра кармоо эсепке алуулары
+
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intro1.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуу: «N = ?» - популяциядагы особдордун саны белгисиз.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intro2.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «N = ?» - популяциянын белгисиз саны; «n = 6» - тандоодо 6 особь; $\hat N = n/\hat p$ - сандын баасы табылгандардын санын табуу ыктымалдыгына бөлүү менен алынат; «$\hat p = {}?$» - табуу ыктымалдыгы белгисиз.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/snowleopards.png}
+\end{center}
+
+
+\scriptsize
+Фотокапкандардын сүрөттөрү: илбирстер капталдагы жана куйругундагы такталардын уникалдуу үлгүсү боюнча аныкталат.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intro3.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуу: «N = ?» - популяциянын белгисиз саны; түстүү алкактар - особдордун жеке белгилери (ID).
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intro4.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «N = ?» - популяциянын белгисиз саны; «$n_1 = m_1 = 6$» - биринчи эсепке алууда 6 особь кармалып, белгиленген.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intro5.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «$n_1 = m_1 = 6$» - биринчи эсепке алууда 6 особь белгиленди; «$n_2 = 9$» - экинчи эсепке алууда 9 особь кармалды; «$m_2 = 3$» - алардын 3ү мурда белгиленген.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intro6.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы формулалар: $\hat p=\frac{m_2}{m_1}=\frac{n_2}{N}$ - табуу ыктымалдыгынын баасы; $\hat N=\frac{n_2}{\hat p}$ - сандын баасы.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intro7.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы эсептөө: $\hat p=\frac{m_2}{m_1}=\frac{3}{6}=0.5$; $\hat N=\frac{9}{0.5}=18$ - популяциянын баалуу саны 18 особь.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/caphist1.png}
+\end{center}
+
+
+\scriptsize
+Таблицадагы жазуулар: «Individual» - особь; «Occasion 1» - 1-эсепке алуу мезгили; 1 - кармалган.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/caphist2.png}
+\end{center}
+
+
+\scriptsize
+Таблицадагы жазуулар: «Individual» - особь; «Occasion 1», «Occasion 2» - 1- жана 2-эсепке алуу мезгилдери; 1 - кармалган, 0 - кармалган эмес. Ар бир сап - бир особдун кармоо тарыхы.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr1.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «Trap» - тузак (детектор); 1–16 - тузактардын номерлери; түстүү алкактар - особдор.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr2.png}
+\end{center}
+
+
+\scriptsize
+Таблицадагы жазуулар: «Occasion 1» - 1-эсепке алуу мезгили; «T» - тузак (1–16 мамычалар); ар бир сап - особь; 1 - особь ушул тузакта кармалган, 0 - кармалган эмес.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr3.png}
+\end{center}
+
+
+\scriptsize
+Таблицадагы жазуулар: «Occasion 2» - 2-эсепке алуу мезгили; особдор башка тузактарда табылышы мүмкүн - бул мейкиндиктик кайра кармоолор.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr4.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «Occasion 1–4» - 1–4-эсепке алуу мезгилдери; «Individuals» — особдор; «Traps» - тузактар; «Occasions» - эсепке алуу мезгилдери. Маалыматтар 3 өлчөмдүү массивди түзөт: особдор × тузактар × мезгилдер.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/sessions.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «Session 1», «Session 2» - 1- жана 2-сессиялар; ар бир сессия өзүнүн эсепке алуу мезгилдеринин (Occasion 1–4) массивин камтыйт.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr5.png}
+\end{center}
+
+
+\scriptsize
+Таблицадагы жазуулар: «Occasion 1» - 1-эсепке алуу мезгили; «T» -тузак (фотокапкан). Эсептөөчү детекторлордо бир эле особь бир мезгилде бир тузакта бир нече жолу катталышы мүмкүн (маанилер 1ден чоң болушу мүмкүн).
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr6.png}
+\end{center}
+
+
+\scriptsize
+Таблицадагы жазуулар: «Occasion 1» - 1-эсепке алуу мезгили; «T» - тузак; бир особдун 16 фотокапкан боюнча табуулары.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr7.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «Activity centre of [особь]» - особдун активдүүлүк борбору; «Intensity of area use: High / Medium / Low» - аймакты пайдалануунун интенсивдүүлүгү: жогору / орто / төмөн; «Detection probability» - табуу ыктымалдыгы; «Pr(detected)» - табуу ыктымалдыгы; «Distance» - аралык. Табуу ыктымалдыгы активдүүлүк борборунан алыстаган сайын азаят.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR): детекторлордун түрлөрү
+
+\scriptsize
+
+: **SCR (`secr`) детекторлорунун түрлөрү**
+
+| Категория | Түрү (концептуалдык) | secr аталышы |
+| :--- | :--- | :--- |
+| Чекиттик | Бир особь кармоочу тузак (бир убакта 1 жаныбар) | single |
+|  | Көп особь кармоочу тузак (бир нече жаныбар) | multi |
+|  | Жакындык детектору (эксклюзивдүү эмес табуу) | proximity |
+|  | Эсептөөчү детектор (бир мезгилде бир нече табуу) | count |
+|  | 1 табуу менен чектелген бинардык жакындык детектору | capped |
+|  | Акустикалык / сигналга негизделген детектор | signal |
+| Аянттык | Аянт боюнча издөө детектору | polygon |
+|  | Көз карандысыз субдетекторлору бар аянт боюнча издөө | polygonX |
+| Сызыктуу | Сызык боюнча издөө детектору | transect |
+|  | Көз карандысыз субдетекторлору бар сызык боюнча издөө | transectX |
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR): биз эмнени билебиз / байкайбыз {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr8.png}
+\end{center}
+
+
+\scriptsize
+Таблицадагы жазуулар: «Occasion 1» - 1-эсепке алуу мезгили; «T» - тузак (1–16). Биз тузактардын жайгашкан жерин жана ар бир особдун кайсы тузактарда канча жолу табылганын гана байкайбыз.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/scr9.png}
+\end{center}
+
+
+\scriptsize
+Схемадагы жазуулар: «$\hat N$ Abundance» - $\hat N$ сан; «$\hat D$ Density» - $\hat D$ жыштык; «A Area» - A аянт; $\hat D = \hat N/A$ - жыштык сандын аянтка катышына барабар.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/mask.png}
+\end{center}
+
+
+
+\scriptsize
+Схема: тузактардын тармагынын айланасындагы чекиттердин тору - бул маска, б.а. активдүүлүк борборлорунун мүмкүн болгон жайгашкан жерлери; тармактан тышкары кошулган чет - буфер.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/intensity.png}
+\end{center}
+
+
+
+\scriptsize
+Схема: жылдызчалар - особдордун активдүүлүк борборлору; кызыл тегеректер - аймакты пайдалануунун интенсивдүүлүгү (борбордон алыстаган сайын азаят).
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/models.png}
+\end{center}
+\vspace{0.2em}
+
+
+\scriptsize
+Схемадагы жазуулар: «State model: Density D» — абал модели: жыштык D; «Observation model» - байкоо модели; «Pr(detected)» - табуу ыктымалдыгы; «Distance from detector» - детектордон аралык; $g_0$ - нөлдүк аралыктагы табуу ыктымалдыгы; $\sigma$ - ийри сызыктын масштаб параметри (жылыштын масштабы).
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/detfct.png}
+\end{center}
+\vspace{0.2em}
+
+
+\scriptsize
+Графиктердеги жазуулар: «Halfnormal» - жарым нормалдуу; «Hazard halfnormal» - жарым нормалдуу тобокелдик; «Distance $d$» — аралык $d$.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR) {.c}
+
+
+\begin{center}
+\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{../../figures/link.png}
+\end{center}
+\vspace{0.2em}
+
+
+\scriptsize
+Сүрөттөгү жазуулар: «Link function: log» - байланыш функциясы: логарифм. Оң жактагы график: «Hazard halfnormal» - жарым нормалдуу тобокелдик функциясы (33-слайдды караңыз).
+
+## Мейкиндиктик кармоо–кайра кармоо: маалыматтар
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+\vspace{0.2em}
+\footnotesize
+
+```{r}
+#| eval: true
+#| echo: true
+
+head(traps_df, 3)
+head(caps_df, 3)
+```
+\normalsize
+
+\vspace{0.2em}
+
+Эскертүү: бул бөлүмдөгү бардык маалыматтар чыныгы эмес, симуляцияланган.
+
+
+\scriptsize
+traps_df - тузактардын таблицасы: тузактын IDси, координаттары (x, y), аракет (иштеген күндөр), камеранын түрү жана сууга чейинки аралык (d2water, м). caps_df - кармоолордун таблицасы: сессия, особдун IDси, эсепке алуу мезгили жана тузактын IDси.
+
+## SCR: эсепке алуунун планы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+- Мейкиндиктик кайра кармоолор бизге табуу ыктымалдыктары аралык менен кантип өзгөрөрүн айтат. Бул санды баалоо үчүн өтө маанилүү.
+- Детекторлордун тармагы жетиштүү особдорду жана алардын жылыштарын камтуу үчүн жок дегенде бир үй аймагын (home range), жакшысы андан көптү камтышы керек.
+- Мейкиндиктик кайра кармоолорго мүмкүндүк берүү үчүн детекторлордун ортосундагы аралыкты 1–2$\sigma$ деп баштаңыз; түрдүн жылыш масштабын жана табуу жыштыгын текшерүү үчүн сыноо (пилоттук) маалыматтарын колдонуңуз.
+
+```{r scr-survey-design, echo=FALSE, fig.width=7.2, fig.height=2.5, out.width="100%", out.height="1.12in"}
+local({
+  old_par <- par(mfrow = c(1, 3), mar = c(2.5, 0.3, 1.7, 0.3))
+  on.exit(par(old_par))
+  layouts <- list(seq(-0.6, 0.6, length.out = 4),
+                  seq(-6, 6, length.out = 4),
+                  seq(-2.6, 2.6, length.out = 4))
+  titles <- c("Too small", "Too spread out", "Just right")
+  captions <- c("Limited coverage", "Few spatial recaptures",
+                "Coverage + spatial recaptures")
+  angle <- seq(0, 2 * pi, length.out = 200)
+  for (j in seq_along(layouts)) {
+    xy <- expand.grid(x = layouts[[j]], y = layouts[[j]])
+    plot(NA, xlim = c(-7, 7), ylim = c(-7, 7), asp = 1,
+         axes = FALSE, ann = FALSE, xaxs = "i", yaxs = "i")
+    rect(min(xy$x), min(xy$y), max(xy$x), max(xy$y),
+         border = "grey60", lty = 2)
+    lines(2.45 * cos(angle), 2.45 * sin(angle),
+          col = "darkorange", lwd = 2)
+    points(xy$x, xy$y, pch = 19, col = "#008080", cex = 0.8)
+    title(main = titles[j], cex.main = 1.05)
+    mtext(captions[j], side = 1, line = 0.5, cex = 0.75)
+  }
+})
+```
+
+<!-- Source: Durbach, I., Micro-level survey design for secr, GSLEP/SLT:
+https://globalsnowleopard.org/wp-content/uploads/2020/09/How-to-choose-where-to-setup-camera-traps-survey-design_-.pdf
+Guidance: spacing 1--2 sigma and array coverage greater than one home range.
+These are starting rules, not guarantees of sufficient animals or recaptures.
+Original schematic: 16 detectors per panel; sigma = 1 in arbitrary units.
+Circles have radius 2.45 sigma (approximately the 95% contour for isotropic
+bivariate normal space use), not a hard limit on movement or detection.
+The right-hand grid spacing is approximately 1.73 sigma, and its footprint
+extends beyond the illustrated home range. The wide grid has 4 sigma spacing.
+A large array is not inherently bad: the middle panel is too sparse for this
+movement scale and fixed detector budget. All three are teaching diagrams,
+not simulated captures or optimized survey designs. -->
+
+
+\scriptsize
+Схемадагы жазуулар: «Too small» - өтө кичине; «Too spread out» - өтө чачыранды; «Just right» - дал ылайык; «Limited coverage» - чектелген камтуу; «Few spatial recaptures» — мейкиндиктик кайра кармоолор аз; «Coverage + spatial recaptures» - камтуу + мейкиндиктик кайра кармоолор. Кызгылт сары тегерек - особдун үй аймагы, чекиттер - детекторлор.
+
+## Мейкиндиктик кармоо–кайра кармоо (SCR): божомолдор
+
+\scriptsize
+
+| № | Божомол | Сүрөттөмө |
+| :--- | :--- | :--- |
+| 1 | Популяциянын жабыктыгы | Тандоо мезгилинде төрөлүү, өлүм, иммиграция же эмиграция болбойт. |
+| 2 | Туруктуу активдүүлүк борборлору | Ар бир особдун изилдөө учурунда өзгөрбөгөн туруктуу активдүүлүк борбору бар. |
+| 3 | Аралыкка көз каранды табуу | Табуу ыктымалдыгы особдун активдүүлүк борборунан аралык чоңойгон сайын монотондуу азаят. |
+| 4 | Табуулардын көз карандысыздыгы | Табуу окуялары особдор жана эсепке алуу мезгилдери боюнча көз карандысыз (моделдин параметрлерине карата шарттуу). |
+| 5 | Особдорду туура аныктоо | Бардык особдор классификациялоо каталарысыз уникалдуу жана туура аныкталат. |
+
+## Мейкиндиктик кармоо–кайра кармоо: терминология
+
+\scriptsize
+
+| Термин | Аныктама |
+| :---------------- | :------------------------------------------ |
+| Кармоо тарыхы (capture history) | Ар бир особдун детекторлор жана эсепке алуу мезгилдери боюнча табууларынын жазуусу. |
+| Детектор (тузак) | Особдорду табуу үчүн колдонулган түзүлүш же ыкма (мис., фотокапкан, жүн кармагыч, акустикалык жазгыч). |
+| Детекторлордун тармагы (detector array) | Изилдөөдө колдонулган бардык детекторлордун мейкиндиктик жайгашуусу. |
+| Аракет (effort) | Детекторлор качан жана кайда иштегени жөнүндө маалымат; табуу ыктымалдыгын туура моделдөө үчүн колдонулат. |
+| Активдүүлүк борбору (activity centre) | Особдун үй аймагынын жашыруун (байкалбаган) борбордук жайгашкан жери; изилдөө учурунда туруктуу деп божомолдонот. |
+| Абал мейкиндиги (state space) | Популяциядагы особдордун бардык мүмкүн болгон активдүүлүк борборлорун камтыган мейкиндиктик аймак. |
+| Маска (mask) | Эсептөөлөрдө колдонулган абал мейкиндигинин дискреттик берилиши (активдүүлүк борборлорунун мүмкүн болгон жайгашкан жерлеринин тору). |
+| Буфер (buffer) | Табылышы мүмкүн болгон бардык особдор абал мейкиндигине кирүүсүн камсыз кылуу үчүн детекторлордун тармагынын айланасына кошулган чет. |
+

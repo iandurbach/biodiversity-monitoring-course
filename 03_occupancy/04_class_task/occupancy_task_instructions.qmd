@@ -1,0 +1,70 @@
+---
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: article
+    papersize: a4
+    fontsize: 10pt
+    mainfont: Arial
+    geometry:
+      - top=14mm
+      - bottom=16mm
+      - left=17mm
+      - right=17mm
+    colorlinks: false
+    keep-tex: false
+    include-in-header:
+      text: |
+        \usepackage{array,longtable,booktabs,amssymb,fancyhdr}
+        \pagestyle{fancy}
+        \fancyhf{}
+        \renewcommand{\headrulewidth}{0pt}
+        \fancyfoot[L]{\scriptsize Wildlife survey games -- instructor}
+        \fancyfoot[R]{\scriptsize\thepage}
+        \setlength{\parskip}{4pt}
+        \setlength{\LTpre}{3pt}
+        \setlength{\LTpost}{3pt}
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+---
+
+# Occupancy modelling demonstration — instructor guide
+
+Each cup represents a site. Beans represent the species of interest, and each scoop represents a survey visit. A cup containing beans is occupied, even if no beans are found during the surveys.
+
+## Set up
+
+- Gather 20 cups, rice, beans, teaspoons, large spoons.
+- Label the cups 1–20 and fill each with a similar amount of rice.
+- Put beans into some cups and mix them into the rice. Keep a separate instructor record of which cups contain beans but do not reveal it until after the analysis. Use the same number of beans per cup, but you can use more than one bean per cup to boost overall detection probability. This may be a useful way to show that we estimate occupancy rather than abundance.
+- Assign some (10, say) cups to teaspoons and the remainder to large spoons, spreading occupied cups across both groups. Keep the same spoon size for all three visits to a cup.
+
+## Run the surveys
+
+1. The student taking a scoop should do so blind so they cannot locate beans by sight.
+2. Take one scoop with the cup's assigned spoon. Check the scoop for beans and record **1** if at least one bean is found, or **0** if none are found. Record presence, not the number of beans.
+3. Return the rice and any beans to the same cup, and mix before the next scoop. The cup's occupancy must stay the same throughout the experiment.
+4. Repeat until every cup has been surveyed three times. Each scoop is one visit.
+
+## Record the data
+
+Use one row per cup and these columns:
+
+| Column | What to record |
+|---|---|
+| `site_id` | Cup number, 1–20 |
+| `spoon_size` | `teaspoon` or `large` |
+| `visit1` | First scoop: 0 or 1 |
+| `visit2` | Second scoop: 0 or 1 |
+| `visit3` | Third scoop: 0 or 1 |
+
+Save the observations as a CSV using the layout in `../03_game/cup_surveys.csv`. If a visit is missed, record `NA`, not 0.
+
+## Analyse and discuss
+
+Use `../03_game/cup_analysis.R` with the collected CSV. Calculate naive occupancy (the proportion of cups with at least one detection), then fit models with constant occupancy and either constant detection or detection depending on spoon size. Compare the models using AIC; smaller values indicate greater support.
+
+Reveal the instructor's record and compare the true occupied fraction, naive occupancy, and model estimate. Did the large spoon improve detection? Could a cup with three zeros still contain beans? With only 20 cups, estimates may be imprecise and results will vary between games.

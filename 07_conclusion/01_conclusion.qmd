@@ -1,0 +1,145 @@
+---
+title: Conclusion and Next Steps
+subtitle: Biodiversity Monitoring Course, Module 7
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{arydshln}
+        \usepackage{animate}
+        \usepackage{qrcode}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        % Use a shared rhythm for text slides, with tighter gaps within nested lists.
+        \newcommand{\roomyitems}[1][0.5em]{\renewcommand{\tightlist}{\setlength{\itemsep}{#1}\setlength{\parskip}{0pt}\ifnum\csname @itemdepth\endcsname>1\setlength{\itemsep}{0.1em}\fi}}
+        \newcommand{\spacedslide}[1][0.5em]{\roomyitems[#1]\setlength{\parskip}{0.45em}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small UNDP-GEF Project\par}
+          \vspace{0.15cm}
+          {\small ``Integrated Community-based Management of High Value Mountain Ecosystems in Southern Kyrgyzstan for Multiple Benefits''\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 University of St Andrews (Centre for Research into Ecological and Environmental Modelling, CREEM), Snow Leopard Trust, developed within the framework of the UNDP-GEF Pamir-Alai project. Licensed under CC BY 4.0. You may share and adapt these materials if you keep this credit and indicate any changes.\par}
+        }
+classoption: t
+urlcolor: teal
+---
+
+## Summary of what we've done
+
+\small
+
+| Question | What we used | What it tells us |
+|:--|:--|:--|
+| How many junipers? | Plot sampling | Scale up complete counts from representative plots. |
+| Which river sections do otters use? | Occupancy | Repeat visits help account for missed signs. |
+| Where might suitable habitat occur? | Distribution models | Predict from records and habitat; no detection model. |
+| How many monitors or eagles? | Distance sampling | Distances help estimate animals missed. |
+| How many snow leopards? | Spatial capture-recapture | Recognised individuals at different cameras inform density. |
+
+::: notes
+The course concentrated on species distributions and population sizes: these are components of biodiversity, not a complete measure of it. Ask participants which question they most need to answer in their own work. Method choice follows that question and the field data that can realistically be collected. Distance sampling here estimates animals available to be detected; it does not automatically correct for animals underground or otherwise unavailable.
+:::
+
+## What matters most 
+
+\spacedslide[0.5em]
+
+- **Document everything:** define your survey region; include difficult and empty sites; record effort, failed visits and equipment failures.
+- **Sample representatively:** use simple random, stratified random, or systematic sampling. Do not sample only the best or worst sites.
+- **Account for what you missed:** fewer sightings may mean fewer animals, poorer detection, or both.
+- **Report your uncertainty** all estimates are uncertain; reporting this is good scientific practice.
+- **Make surveys comparable over time:** keep the season, protocol and records consistent; document changes and adjust modelling as needed.
+
+\vspace{0.4em}
+\alert{You do not need to memorise R commands to take the next step.}xs
+
+::: notes
+Acknowledge that learning R and statistical ideas together in three days is demanding. The immediate goal is a repeatable analysis participants understand. Encourage pairs to rerun one worked example before adapting it. Their knowledge of animals, field conditions and local pressures is essential to choosing and checking an analysis. For the train-the-trainers goal, explaining one example clearly to a colleague is a useful first step.
+:::
+
+## From survey results to conservation action
+
+\spacedslide[0.55em]
+
+1. **Prepare one page:** the question, a clear map or estimate with uncertainty, and what the result can support.
+2. **Discuss realistic options:** combine survey evidence with local knowledge of threats, costs and effects on livelihoods.
+3. **Make the decision concrete:** agree who can authorise it, who will deliver it, the budget and a review date.
+
+\vspace{0.3em}
+\alert{Give the evidence a route into a management plan, annual budget or policy proposal.}
+
+\vfill
+{\scriptsize Guidance: \href{https://www.conservationstandards.org/wp-content/uploads/2025/07/CMP-Open-Standards-Report-v5.0-FINAL-English-2025-06-26.pdf}{CMP, Conservation Standards v5.0}, Steps 4--5; \href{https://iucngreenlist.org/standard/components-criteria/}{IUCN Green List}, Criteria 2.3--2.4 and 3.1.}
+
+::: notes
+A report being delivered does not ensure that a decision changes. Identify the decision maker and planning timetable, ideally before the survey begins. Bring affected communities and the authority responsible for the proposed change into the discussion. A reserve manager may change a work plan; a change to land-use rules may need another authority and a formal proposal. These are possible routes, not a claim about a particular Kyrgyz legal procedure.
+
+The Conservation Standards recommend reviewing results and assumptions, adapting plans and budgets, and sharing findings for their intended audiences. IUCN calls for understanding threats and social effects, appropriate management direction and adequate resources. The slide translates these principles into a short meeting agenda.
+:::
+
+## Adaptive management cycle
+
+Act, measure the response, then decide again
+
+**Illustration only: protecting otter river habitat**
+
+\small
+
+\vspace{0.4em}
+**Evidence:** repeated surveys suggest declining river-section use. Check detection and effort; investigate pressures with local residents.
+
+\vspace{0.4em}
+**Decision:** if bank degradation is supported as a pressure, agree a trial to protect or restore selected banks, with river users and the responsible authority.
+
+\vspace{0.4em}
+**Test the expectation:** bank vegetation recovers $\rightarrow$ otter use improves. Measure both; compare before/after with similar untreated reaches where feasible.
+
+\vspace{0.4em}
+**Review:** agree the desired improvement, review date and response to poor results in advance. Continue, change or expand the action as evidence develops.
+
+::: notes
+This is a hypothetical decision example, not a finding from the course data or evidence that bank restoration is the correct local intervention. Investigate competing explanations, such as changes in flow, prey or disturbance. Select an action because it plausibly addresses an identified pressure, and state the expected sequence of responses so it can be checked.
+
+Agree a locally justified ecological target and review trigger with managers, communities and technical advisers; there is no universal percentage decline that should automatically trigger every action. Include uncertainty and the costs of delay in the decision. A comparison reach helps distinguish a management response from wider environmental changes, but requires suitable design and analysis. If results disappoint, check implementation, the proposed mechanism and the monitoring before deciding what to change. IUCN recommends documented performance thresholds and an explicit process for revising them as knowledge improves.
+:::
+
+## Thank you — and please pass it on
+
+**Thank you to all participants** for your field knowledge, questions and persistence with new methods and R.
+
+\vspace{0.35em}
+\small
+With thanks to:
+
+- Kyrgyz-Turkish Manas University Faculty of Sciences
+- Ministry of Natural Resources, Ecology and Technical Supervision of the Kyrgyz Republic
+- All local working group members
+- Professor Alison Johnston, University of St Andrews
+- UNDP-GEF Project ``Integrated Community-based Management of High Value Mountain Ecosystems in Southern Kyrgyzstan for Multiple Benefits''
+
+\vspace{0.35em}
+\normalsize
+\alert{Take one example, practise it with a colleague, and teach it to someone else.}
+
+::: notes
+Acknowledgements reproduced from 00_overview/00_outline.qmd. University of St Andrews / CREEM and Snow Leopard Trust are also credited, with their logos, on the shared title slide. Invite participants to share feedback on what needs more practice and which monitoring question they will take forward.
+:::

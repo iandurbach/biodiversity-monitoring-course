@@ -1,0 +1,1108 @@
+---
+title: Аралык боюнча эсепке алуу
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 5-модуль
+mainfont: Arial
+sansfont: Arial
+monofont: Menlo
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{tikz}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hib}[1]{\textcolor{bl}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: c
+urlcolor: teal
+---
+
+
+
+```{r setup, include=FALSE}
+# Teaching adaptation of the original L04--L08 source lectures. L04 supplies the conceptual
+# spine; L05 supplies assumptions and detection functions; L06 supplies model
+# selection, goodness of fit and uncertainty; L07 supplies point transects and
+# the Montrave comparison; L08 supplies detection covariates and seabird context.
+# The practical workflow and model-fitting R code belong in a separate deck.
+# All new plots below are teaching illustrations, not fitted study results.
+# Original study contexts and species have been retained.
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = "center", dev = "pdf",
+                      fig.width = 7, fig.height = 3.1,
+                      out.width = "92%")
+bl <- rgb(0.16, 0.32, 0.75)
+rd <- rgb(0.82, 0.1, 0.26)
+grn <- rgb(0.55, 0.71, 0.0)
+g <- function(x, scale = 1) exp(-x^2 / (2 * scale^2))
+plot_style <- function(mfrow = c(1, 1)) {
+  par(mfrow = mfrow, mar = c(3.5, 3.8, 2.1, 0.7),
+      mgp = c(2.2, 0.65, 0), las = 1, bty = "l", cex = 0.9)
+}
+# Binned teaching counts adapted from L04; these are not monitor survey records.
+monitor_counts <- c(11, 10, 12, 9, 9, 2, 1, 1)
+monitor_breaks <- seq(0, 2.5, length.out = 9)
+monitor_mids <- head(monitor_breaks, -1) + diff(monitor_breaks) / 2
+```
+
+## Окуунун натыйжалары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Ушул лекция жана практикалык сабак аяктагандан кийин сиз төмөнкүлөрдү жасай аласыз:
+
+- Аралыктар эсепке алуу учурунда байкалбай калган жаныбарлардын санын баалоого кантип жардам берерин түшүндүрүү.
+- Моделдин божомолдорун жана алардын талаа иши үчүн кесепеттерин түшүндүрүү.
+- Кеңири таралган табуу функцияларын таанып, алардын маалыматтарга дал келүүсүн визуалдык баалоо.
+- Табуу ковариаттары талдоону кантип жакшыртарын сүрөттөө.
+- Distance пакетинин жардамы менен R тилинде жөнөкөй табуу моделин тууралоо жана текшерүү.
+- Сандын баалоолорун алардын белгисиздиги менен кошо чечмелөө.
+- Талдоону сызыктуу трансекталардан чекиттик трансекталарга өткөрүү.
+
+
+# Сыноо аянтчаларындагы эсептөөдөн аралык боюнча эсепке алууга
+
+## Сыноо аянтчаларындагы эсептөөдөн тышкары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Сыноо аянтчаларында эсепке алуунун эки кадамын эске салалы:
+
+- Аймактан алынган тандоодогу особдорду эсептөө.
+- Бүт аймактагы санды баалоо үчүн экстраполяциялоо.
+
+Биз изилденген аянттын ичиндеги ар бир особь эсептелген деп божомолдогонбуз. Жашынып жүргөн, тынч же алыста жүргөн жаныбарлар үчүн бул көп учурда реалдуу эмес. Аралык боюнча эсепке алуу байкалбай калган особдор үчүн оңдоо киргизет.
+
+
+## Негизги идея
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Аймак боюнча жайгаштырылган сызыктар боюнча же чекиттерден эсепке алуу жүргүзүү.
+- Ар бир табууну жана ага чейинки аралыкты каттоо.
+- Жакын жаныбарлар, адатта, алыстагыларга караганда оңой табылат.
+- Аралыктардын бөлүштүрүлүшү боюнча табуу ыктымалдыгын баалоо.
+- Эсепти оңдоп, андан кийин аймакка экстраполяциялоо.
+
+Биз жыштыкты (аянт бирдигине туура келген особдордун саны) жана санды (белгиленген аймактагы особдордун жалпы саны) баалай алабыз.
+
+
+## Аралык боюнча эсепке алуудагы аралык
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Сызыктуу трансекта үчүн сызыктан жаныбардын баштапкы абалына чейинки перпендикулярдык аралыкты каттаңыз.
+
+\begin{center}
+\includegraphics[width=0.5\textwidth]{../../figures/perp.png}
+\end{center}
+
+Сиздин алдыңыздагы жаныбар көрүү аралыгында турат, ал анын перпендикулярдык аралыгынан айырмаланат. Аны аралык жана азимут (пеленг) боюнча эсептеп чыгарууга болот.
+
+\scriptsize
+Схемадагы жазуулар: «Transect line» - трансекта сызыгы; «Observer» - байкоочу; «Animal» - жаныбар; «Perpendicular distance $x=r\sin(\theta)$» - перпендикулярдык аралык; «Distance from Observer to animal (r)» - байкоочудан жаныбарга чейинки аралык (r); «angle (θ)» - бурч (θ).
+
+## Мисал: чөл эчкемери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Сызыктуу трансекталар эсепке алуу аракети жана жолугушуу жерлери жөнүндө маалымат берет.
+
+\begin{center}
+\begin{minipage}[c]{0.43\textwidth}
+\centering
+\includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{../../figures/desert-monitor-davletbakov.jpg}
+
+\scriptsize Фото: A. Davletbakov
+\end{minipage}\hfill
+\begin{minipage}[c]{0.53\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+\draw[gray!50] (-0.2,-0.4) rectangle (5.65,4.1);
+\node at (2.7,4.4) {Гипотетикалык сызыктуу трансекталар};
+\foreach \x/\id in {0.7/L1,2.5/L2,4.3/L3} {
+  \draw[very thick,bl] (\x,0) -- (\x,3.7);
+  \node[below,text=bl] at (\x,0) {\id};
+}
+\foreach \lx/\ax/\y/\d in {0.7/0.2/0.9/50,0.7/1.5/2.7/80,2.5/2.1/1.7/40,2.5/3.45/3.3/95,4.3/3.9/0.7/40,4.3/5.25/2.3/95} {
+  \draw[dashed,rd] (\lx,\y) -- (\ax,\y)
+    node[midway,above=2pt,text=rd] {\d\,m};
+  \begin{scope}[shift={(\ax,\y)}]
+    \fill[black] (0,0) ellipse (0.06 and 0.11);
+    \draw[thick] (0,-0.1) .. controls (-0.03,-0.2) and (0.12,-0.24) .. (0.1,-0.32);
+    \draw (0,0.04) -- (-0.12,0.1) (0,0.04) -- (0.12,0.1)
+      (0,-0.04) -- (-0.12,-0.1) (0,-0.04) -- (0.12,-0.1);
+    \fill (0,0.13) circle (0.04);
+  \end{scope}
+}
+\node[below] at (2.7,-0.55) {Үзүк сызыктар: перпендикулярдык аралыктар};
+\end{tikzpicture}%
+}
+\end{minipage}
+\end{center}
+
+Аралык боюнча эсепке алуу аралыктарды, ошондой эле бул эсептөөлөрдү жана жолугушуу жерлерин колдонот.
+
+\scriptsize
+Фото: A. Davletbakov. Схемадагы жазуулар: «Hypothetical line transects» — гипотетикалык сызыктуу трансекталар; L1, L2, L3 - сызыктар; «Dashed lines: perpendicular distances» - үзүк сызыктар: перпендикулярдык аралыктар.
+
+## Аралык боюнча эсепке алуудагы аралык
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Чекиттик трансекта үчүн чекиттен жаныбардын баштапкы абалына чейинки радиалдык аралыкты каттаңыз.
+
+\begin{center}
+\resizebox{0.5\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\path[use as bounding box] (-2.2,-2.2) rectangle (3.5,2.2);
+\draw[thick,gray] (0,0) circle (2);
+\draw[->,very thick,red!80!black] (0.06,0.08) -- (1.14,1.52)
+  node[midway,above,sloped,text=orange!90!black] {Радиалдык аралык $r$};
+\draw[thick,fill=white] (0,0) circle (0.09)
+  node[below=5pt,text=gray] {Эсепке алуу чекитиндеги байкоочу};
+\draw[thick,fill=white] (1.2,1.6) circle (0.09)
+  node[right=5pt,text=gray] {Жаныбар};
+\end{tikzpicture}%
+}
+\end{center}
+
+Адегенде сызыктуу трансекталарда, андан кийин чекиттик трансекталарда аралык боюнча эсепке алууну карайбыз.
+
+\scriptsize
+Схемадагы жазуулар: «Observer at survey point» - эсепке алуу чекитиндеги байкоочу; «Radial distance r» - радиалдык аралык r; «Animal» - жаныбар.
+
+## Мисал: бүркүт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Чекиттик трансекталар эсепке алуу аракети жана жолугушуу жерлери жөнүндө маалымат берет.
+
+\begin{center}
+\begin{minipage}[c]{0.43\textwidth}
+\centering
+\includegraphics[width=\textwidth,height=0.37\textheight,keepaspectratio]{../../figures/golden-eagle-davletbakov.jpg}
+
+\scriptsize Фото: A. Davletbakov
+\end{minipage}\hfill
+\begin{minipage}[c]{0.53\textwidth}
+\centering
+\resizebox{0.87\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+\draw[gray!50] (-0.2,-0.4) rectangle (5.65,4.1);
+\node at (2.7,4.4) {Гипотетикалык чекиттик трансекталар};
+\foreach \x/\y/\id in {1/1/P1,4.3/1/P2,2.6/3.5/P3} {
+  \fill[bl] (\x,\y) circle (0.07);
+  \node[below=3pt,text=bl] at (\x,\y) {\id};
+}
+\foreach \px/\py/\ax/\ay/\d in {1/1/1.6/1.8/100,1/1/0.2/2.5/170,4.3/1/5.1/1.6/100,4.3/1/3.1/0.5/130,2.6/3.5/1.9/3.6/70,2.6/3.5/4/3/150} {
+  \draw[dashed,rd] (\px,\py) -- (\ax,\ay)
+    node[midway,above=2pt,sloped,text=rd] {\d\,m};
+  \begin{scope}[shift={(\ax,\ay)}]
+    \draw[thick] (-0.18,0.08) -- (-0.08,0.03) -- (0,0.06)
+      -- (0.08,0.03) -- (0.18,0.08);
+    \fill (0,0.06) circle (0.035);
+    \fill (0,0.03) -- (-0.045,-0.1) -- (0.045,-0.1) -- cycle;
+  \end{scope}
+}
+\node[below] at (2.7,-0.55) {Үзүк сызыктар: радиалдык аралыктар};
+\end{tikzpicture}%
+}
+\end{minipage}
+\end{center}
+
+Аралык боюнча эсепке алуу аралыктарды, ошондой эле бул эсептөөлөрдү жана жолугушуу жерлерин колдонот.
+
+\scriptsize
+Фото: A. Davletbakov. Схемадагы жазуулар: «Hypothetical point transects» - гипотетикалык чекиттик трансекталар; P1, P2, P3 - эсепке алуу чекиттери; «Dashed lines: radial distances» - үзүк сызыктар: радиалдык аралыктар.
+
+## Аралыктар бизге эмнени айтат?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Сызыктын эки тарабындагы жолугушууларды аралык класстарына (тилкелерге) бириктириңиз.
+
+```{r monitor-distances, fig.height=2.8, out.height="1.45in"}
+plot_style()
+plot(monitor_mids, monitor_counts, type = "n", ylim = c(0, 14),
+     xlim = c(0, 2.5), xlab = "Perpendicular distance (km)",
+     ylab = "Number detected", main = "Desert monitor teaching example")
+rect(head(monitor_breaks, -1), 0, tail(monitor_breaks, -1),
+     monitor_counts, col = adjustcolor(bl, 0.35), border = "white")
+```
+
+Эмне үчүн сызыктан алыстаган сайын табуулар азаят? Жакын жаныбарлар, адатта, оңой табылат.
+
+Маалыматтар бизге канча жаныбарды байкабай калганыбыз жөнүндө маалымат берет.
+
+\scriptsize
+Графиктеги жазуулар: «Desert monitor teaching example» - чөл эчкемери боюнча окуу мисалы; «Number detected» - табылгандардын саны; «Perpendicular distance (km)» - перпендикулярдык аралык (км).
+
+## Окуу мисалы: эгер биз чындыкты билсек эмне болот?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Ар бир аралык классында 12 жаныбар бар деп элестетели. Биз алардын бир бөлүгүн гана табабыз.
+
+```{r known-truth, fig.height=2.8, out.height="1.45in"}
+plot_style()
+par(mar = c(3.5, 3.8, 3.1, 0.7))
+plot(monitor_mids, monitor_counts, type = "n", ylim = c(0, 16),
+     xlim = c(0, 2.5), xlab = "Perpendicular distance (km)", ylab = "Animals per bin")
+rect(head(monitor_breaks, -1), 0, tail(monitor_breaks, -1), 12,
+     col = adjustcolor(rd, 0.25), border = "white")
+rect(head(monitor_breaks, -1), 0, tail(monitor_breaks, -1),
+     monitor_counts, col = bl, border = "white")
+text(monitor_mids, rep(12.7, length(monitor_counts)),
+     sprintf("%.2f", monitor_counts / 12), cex = 0.85)
+mtext("Pr(detected), assuming 12 animals per band", side = 3, line = 0.3,
+      cex = 0.75)
+legend("topright", c("Missed", "Detected"),
+       fill = c(adjustcolor(rd, 0.25), bl), bty = "n", horiz = TRUE)
+```
+
+- Табылгандардын үлүшү, адатта, аралык чоңойгон сайын азаят.
+- Байкалган үлүш - бул табуу ыктымалдыгы: $\frac{\hib{\text{табылган}}}{\hir{\text{байкалбай калган}} + \hib{\text{табылган}}}$.
+- Чыныгы эсепке алууда биз ар бир мамычанын кызыл бөлүгүн билбейбиз.
+
+\scriptsize
+Графиктеги жазуулар: «Pr(detected), assuming 12 animals per band» - ар бир класста 12 жаныбар болгондогу табуу ыктымалдыгы; «Missed» - байкалбай калган; «Detected» - табылган; «Animals per bin» - класстагы жаныбарлар; «Perpendicular distance (km)» — перпендикулярдык аралык (км).
+
+## Аралык боюнча эсепке алуунун №1 маанилүү божомолу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Биз мамычанын кызыл бөлүгүн билбейбиз, бирок эмнени күтүшүбүз керек? Сызык боюнча бирдей кеңдиктеги тилкелердин аянттары бирдей.
+
+```{r line-bands, fig.height=2.4, out.height="1.45in"}
+par(mar = c(0, 0, 1, 0))
+plot(0, 0, type = "n", xlim = c(-0.2, 4.5), ylim = c(-0.5, 3.7),
+     axes = FALSE, xlab = "", ylab = "")
+for (j in 0:3) {
+  rect(j, 0, j + 1, 3, col = adjustcolor(bl, 0.12 + j * 0.08), border = "white")
+  text(j + 0.5, 1.5, "Same area")
+  text(j + 0.5, -0.3, paste("Band", j + 1))
+}
+segments(0, 0, 0, 3, lwd = 3)
+text(0.1, 3.4, "Transect line", adj = 0)
+```
+
+Жаныбарларга карата кокус жайгаштырууда биз бул тилкелерде көп эсепке алуулар боюнча орто эсеп менен жаныбарлардын болжолдуу бирдей санын күтөбүз.
+
+Ошол эле учурда жаныбарлар топ-топ болуп жайгашышы мүмкүн, ал эми жыштык аймак боюнча өзгөрүшү мүмкүн.
+
+\scriptsize
+Схемадагы жазуулар: «Transect line» — трансекта сызыгы; «Same area» — бирдей аянт; «Band 1–4» — 1–4-тилке.
+
+## Аралык боюнча эсепке алуунун №2 маанилүү божомолу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+1. Жаныбарлар сызыктан ар кандай аралыкта бирдей ыктымалдык менен жайгашат.
+
+Бул бизге кызыл бөлүк тик бурчтук болушу керек экенин айтат, бирок анын бийиктигин айтпайт.
+
+```{r unknown-band-height, fig.height=1.9, out.height="1.45in"}
+plot_style()
+assumption_breaks <- seq(0, 2.5, length.out = 41)
+plot(0, 0, type = "n", xlim = c(0, 2.5), ylim = c(0, 14),
+     xlab = "Perpendicular distance (km)", ylab = "Animals per bin",
+     yaxt = "n")
+axis(2, at = c(0, 4, 8, 12), labels = rep("?", 4))
+rect(head(assumption_breaks, -1), 0, tail(assumption_breaks, -1), 12,
+     col = adjustcolor(rd, 0.25), border = "white")
+```
+
+Классикалык аралык боюнча эсепке алуу сызыктын үстүндөгү ар бир жаныбар табылат деп божомолдойт.
+
+\scriptsize
+Графиктеги жазуулар: «Animals per bin» - класстагы жаныбарлар; «Perpendicular distance (km)» - перпендикулярдык аралык (км).
+
+## Аралык боюнча эсепке алуунун №2 маанилүү божомолу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+1. Жаныбарлар сызыктан ар кандай аралыкта бирдей ыктымалдык менен жайгашат.
+
+Бул бизге кызыл бөлүк тик бурчтук болушу керек экенин айтат, бирок анын бийиктигин айтпайт.
+
+```{r anchored-band-height, fig.height=1.9, out.height="1.45in"}
+plot_style()
+animals_per_narrow_bin <- 12 * diff(assumption_breaks)[1] / diff(monitor_breaks)[1]
+plot(0, 0, type = "n", xlim = c(0, 2.5), ylim = c(0, 3),
+     xlab = "Perpendicular distance (km)", ylab = "Animals per bin",
+     yaxt = "n")
+axis(2, at = 0:3)
+rect(head(assumption_breaks, -1), 0, tail(assumption_breaks, -1),
+     animals_per_narrow_bin,
+     col = adjustcolor(rd, 0.25), border = "white")
+rect(assumption_breaks[1], 0, assumption_breaks[2], animals_per_narrow_bin,
+     col = bl, border = "white")
+```
+
+Классикалык аралык боюнча эсепке алуу сызыктын үстүндөгү ар бир жаныбар табылат деп божомолдойт. Бул ийри сызыкты бекемдейт жана биз канча жаныбар байкалбай калганын баалай алабыз.
+
+\scriptsize
+Графиктеги жазуулар: «Animals per bin» - класстагы жаныбарлар; «Perpendicular distance (km)» - перпендикулярдык аралык (км).
+
+## Туура жыйынтык эсепке алуу планына көз каранды
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Эгер сызыктар жаныбарлардын жайгашкан жеринен көз карандысыз жайгаштырылса, табуулардын саны аралык менен системалуу азайышы табылуучулуктун төмөндөшүн көрсөтүшү мүмкүн.
+- Эгер сызыктар жол же жашоо чөйрөсүнүн чети боюнча өтсө, сүрөт жаныбарлар кайда жашаарын да чагылдырышы мүмкүн.
+- Жолдун жанында жаныбарлардын аз болушу сызыктын жанында начар табуу сыяктуу көрүнүшү мүмкүн.
+- Жалгыз аяк жолдун жанында жаныбарлардын көп болушу ал жерде өтө жогорку табуу сыяктуу көрүнүшү мүмкүн.
+
+Табуу модели сызыктардын четтетилген (жылышкан) жайгашуусун автоматтык түрдө оңдой албайт.
+
+
+## Туура жыйынтык эсепке алуу планынан көз каранды
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Эгер киттер сызыктын так өзүндө да суу астында болсо, бул божомол бузулушу мүмкүн. Стандарттуу аралык модели бул кошумча жоготууну баалабайт.
+- Татаалыраак ыкмалар (кайра кармоо/белгилөө менен аралык боюнча эсепке алуу, MRDS) сызыктагы табуу ыктымалдыгын баалоого мүмкүндүк берет.
+- MRDS бул курста каралбайт, бирок анын негизги идеясы - сызыктуу трансекталарда кайталанган эсепке алууларды колдонуу.
+
+Табуу модели нөлдүк аралыктагы толук эмес табууну автоматтык түрдө оңдой албайт.
+
+
+# Табуу функциясы
+
+## Табуу функциясы деген эмне?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+$g(x)$ жаныбарды $x$ аралыкта табуу ыктымалдыгын билдирет.
+
+```{r detection-function, fig.height=2.6, out.height="1.45in"}
+plot_style()
+x <- seq(0, 2.5, length.out = 300)
+plot(x, g(x), type = "l", col = bl, lwd = 3, ylim = c(0, 1.05),
+     xlab = "Distance from the line", ylab = "Detection probability")
+points(c(0, 1, 2), g(c(0, 1, 2)), pch = 16, col = bl)
+abline(h = 1, lty = 3, col = "grey60")
+```
+
+0,6 мааниси берилген шарттарда көп эсепке алууларда ушул аралыктагы жаныбарлардын болжол менен 60% табыларын билдирет.
+
+Сызыктагы идеалдуу табуу $g(0)=1$ деп жазылат.
+
+\scriptsize
+Графиктеги жазуулар: «Detection probability» - табуу ыктымалдыгы; «Distance from the line» - сызыктан аралык.
+
+## Эсепке алуу тилкесиндеги орточо табуу ыктымалдыгы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Ийри сызык ар бир аралыктагы ыктымалдыкты берет. Бизге ошондой эле $p_d$ деп белгиленүүчү тилкедеги орточо табуу ыктымалдыгы керек.
+
+```{r average-detection, fig.height=2.6, out.height="1.45in"}
+plot_style()
+plot(x, g(x), type = "n", ylim = c(0, 1.05),
+     xlab = "Perpendicular distance", ylab = "Detection probability")
+rect(0, 0, 2.5, 1, col = adjustcolor(rd, 0.18), border = NA)
+polygon(c(x, rev(x)), c(g(x), rep(0, length(x))),
+        col = adjustcolor(bl, 0.5), border = NA)
+lines(x, g(x), col = bl, lwd = 3)
+text(1.65, 0.83, "Missed", col = rd)
+text(0.55, 0.3, "Detected", col = bl)
+```
+
+Сызыктуу трансекта үчүн тик бурчтуктун көк үлүшү орточо табуу ыктымалдыгын билдирет. Программа аны тууралган ийри сызык боюнча эсептейт.
+
+\scriptsize
+Графиктеги жазуулар: «Detection probability» - табуу ыктымалдыгы; «Perpendicular distance» - перпендикулярдык аралык; «Detected» - табылган; «Missed» - байкалбай калган.
+
+## Эсепти оңдоп, андан кийин экстраполяциялаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+$$\text{Изилденген аянттагы сандын баасы}=\frac{\text{Табуулардын саны}}{\text{Орточо табуу ыктымалдыгы}}$$
+
+<!-- Round numbers illustrate L04's estimator; they are not desert monitor results.
+This example assumes individual detections, representative area coverage and
+consistent detection within the pooled analysis. -->
+
+Жөнөкөй мисал:
+
+- 60 жаныбар табылды; орточо табуу ыктымалдыгы 0,6 деп бааланды.
+- Изилденген аянттагы сандын баасы: $60/0.6=100$.
+- Эгер бул аянт аймактын 10% түзсө, экстраполяциялайбыз: $100/0.1=1{,}000$.
+
+Бул тандоонун ичинде байкалбай калган жаныбарларды жана изилденбеген аянтты бөлөт. Аймактагы санды баалоо үчүн эки оңдоо тең керек.
+
+
+## Кандай маалымат керек?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+| Маалымат | Эмне үчүн керек |
+| :--- | :--- |
+| Табуулар жана аралыктар | Табуу ийри сызыгын жана оңдоону баалоо |
+| Трансекталардын иш жүзүндөгү узундугу жана тилкенин кеңдиги | Изилденген аянтты аныктоо |
+| Трансекталардын идентификаторлору, нөлдүк эсептөөлөрдү кошо | Жолугушуу жыштыгын жана белгисиздикти баалоо |
+| Максаттуу аймактын аянты | Жыштыкты жалпы санга которуу |
+| Топтун өлчөмү (колдонулса) | Топтор үчүн баалоолорду особдор үчүн баалоолорго которуу |
+
+Тилке сызыктын эки тарабына тең тандалган аралыкка созулат. Жаныбарлар табылбаса да, эсепке алуу аракети катталат.
+
+
+# Божомолдор жана алардын талаа иши үчүн мааниси
+
+## Божомолдор
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Аралык боюнча эсепке алуунун негизги божомолдору:
+
+- Табуу функциясынын мааниси жок дегенде бир аралык үчүн белгилүү.
+- Жаныбарлар сызыктан ар кандай аралыкта бирдей ыктымалдык менен жайгашат.
+- Аралыктар көз карандысыз.
+- Аралыктар катасыз өлчөнөт.
+- Аралыктар баштапкы жайгашкан жерге чейин өлчөнөт / реакция-жылыш жок.
+
+Эгер бул божомолдор аткарылса, байкалган аралыктар табуу функциясы аралык менен кантип азаярын көрсөтөт жана биз пайдалуу табуу функциясын баалай алабыз.
+
+
+## Аймакты репрезентативдүү камтуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Баалоо кайсы аймакка тиешелүү болушу керек экенин аныктаңыз.
+- Кокус сызыктарды же кокус башталышы бар системалуу схеманы колдонуңуз.
+- Ошол аймактагы жашоо чөйрөлөрүнүн жана жыштыктардын бардык диапазонун камтыңыз.
+- Маршруттарды ал жерде жаныбарлар сөзсүз кездешкени үчүн тандабаңыз.
+- Эгер кээ бир участокторду изилдөө мүмкүн болбосо, алар үчүн өзүнчө страт же максаттуу аймактын тар аныктамасы керекпи, ойлонуп көрүңүз.
+
+Ыңгайлуу маршруттардагы көбүрөөк табуулар жакшыраак баалоого кепилдик бербейт.
+
+
+## Жаныбарларды алардын баштапкы абалында табыңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Аралыктар жаныбарлар сизге реакция кылганга чейин кайда болгонун сүрөттөшү керек.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[very thick] (0,0) -- (0,1.8) node[above,font=\small] {Line};
+\fill[bl] (1.8,0.9) circle (0.09) node[above,font=\small] {Initial position};
+\draw[->,thick,rd] (2,0.9) -- (4.4,0.9);
+\fill[rd] (4.6,0.9) circle (0.09) node[above,font=\small] {After fleeing};
+\draw[dashed] (0,0.55) -- (1.8,0.55) node[midway,below,font=\small] {Correct distance};
+\end{tikzpicture}
+\end{center}
+
+- Алдыңкы мейкиндикти карап, биринчи табылган абалды каттаңыз.
+- Табууга чейинки жылыш аралыктардын бөлүштүрүлүшүн өзгөртүп, баалоолорду четтетиши мүмкүн.
+- Ар бир жаныбарды же топту бир эсепке алууда бир жолу эсептеңиз.
+
+\scriptsize
+Схемадагы жазуулар: «Line» - сызык; «Initial position» - баштапкы абал; «After fleeing» - качкандан кийин; «Correct distance» - туура аралык.
+
+## Так аралыктар жана ылайыктуу табуу бирдиктери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Байкоочуларды окутуп, өлчөнгөн аралыктарда машыгыңыз.
+- Мүмкүн болушунча аралык өлчөгүчтөрдү колдонуңуз.
+- Бардык маанилерди 50 же 100 м сыяктуу ыңгайлуу сандарга тегеректөөдөн качыңыз.
+- Эгер так аралыктар ишенимсиз болсо, алдын ала белгиленген аралык класстарын колдонууга болот.
+- Топ болуп жүргөн жаныбарлар үчүн топтун борборуна чейинки аралыкты жана особдордун санын каттаңыз. Бир топтун мүчөлөрү - көз карандысыз табуулар эмес.
+- Чоң топтор оңой табылышы мүмкүн; талдоодо муну эске алышы керек.
+
+
+## Эгер нөлдүк аралыктагы жаныбарлар байкалбай калсачы?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Мисалдар - суу астындагы киттер жана жакын жердеги үнсүз канаттуулар.
+
+- Түр байкоо же угуу үчүн жеткиликтүү экенин текшериңиз.
+- Байкоочулар сызыктын же чекиттин жанындагы жеткиликтүү жаныбарларды таба аларын текшериңиз.
+- Негиздүү болгондо, жыйынтыкты так аныкталган байкалуучу популяция менен чектеңиз.
+- Көз карандысыз байкоочулар же жеткиликтүүлүк жөнүндө маалымат менен кеңейтүүлөр идеалдуу табуунун кээ бир бузулууларын эске алууга мүмкүндүк берет.
+
+Ийкемдүүрөөк ийри сызык нөлдүк аралыкта байкалбай калган жаныбарлар маселесин чечпейт.
+
+
+# Табуу моделин тандоо жана текшерүү
+
+## Кеңири таралган эки форма
+
+\scriptsize
+\setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+
+Негизги функция табуу ийри сызыгынын базалык формасын аныктайт.
+
+```{r key-functions, fig.height=2.6, out.height="1.13in"}
+plot_style(c(1, 2))
+u <- seq(0, 3, length.out = 300)
+plot(u, g(u), type = "l", col = bl, lwd = 3, ylim = c(0, 1.05),
+     main = "Half-normal", xlab = "Distance", ylab = "Detection probability")
+hr <- function(u) ifelse(u == 0, 1, 1 - exp(-(u / 1.2)^-4))
+plot(u, hr(u), type = "l", col = rd, lwd = 3, ylim = c(0, 1.05),
+     main = "Hazard-rate", xlab = "Distance", ylab = "Detection probability")
+```
+
+<!-- The hazard-rate expression in L05 omits "1 -". The illustration uses
+1 - exp(-(x/scale)^(-shape)), with limiting value one at zero distance. -->
+
+- Жарым нормалдуу (half-normal): жылмакай азаюу; пайдалуу жөнөкөй баштапкы чекит.
+- Тобокелдик функциясы (hazard-rate): сызыктын жанындагы кеңирээк, жалпак «ийинди» сүрөттөй алат.
+
+Функциялардын формалары изилдөөлөрдүн ортосунда айырмаланат жана, мисалы, түргө, жашоо чөйрөсүнө жана байкоо ыкмасына көз каранды болушу мүмкүн.
+
+\scriptsize
+Графиктердеги жазуулар: «Half-normal» - жарым нормалдуу; «Hazard-rate» - тобокелдик функциясы; «Detection probability» - табуу ыктымалдыгы; «Distance» - аралык.
+
+## «Ийин» деген эмне?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Ийин - бул сызыктын жанындагы табуу жогору бойдон калган аймак.
+
+```{r shoulder, fig.height=2.6, out.height="1.45in"}
+plot_style()
+plot(u, hr(u), type = "l", col = bl, lwd = 3, ylim = c(0, 1.08),
+     xlab = "Distance", ylab = "Detection probability")
+arrows(0.05, 0.9, 0.9, 0.9, code = 3, angle = 90, length = 0.06)
+text(0.48, 0.79, "Shoulder")
+```
+
+Сызыктын жанындагы мейкиндикти кылдат карап чыгыңыз. Нөлдөн кийин эле кескин түшүү оңдоону тандалган моделге сезгич кылышы мүмкүн.
+
+\scriptsize
+Графиктеги жазуулар: «Shoulder» - ийин; «Detection probability» - табуу ыктымалдыгы; «Distance» - аралык.
+
+## Оңдоочу мүчөлөр: бир аз кошумча ийкемдүүлүк
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Оңдоочу мүчө формалардын кеңирээк чөйрөсүн сүрөттөө үчүн негизги функцияны өзгөртөт.
+
+```{r adjustment, fig.height=2.6, out.height="1.45in"}
+plot_style()
+base <- g(u, 1.15)
+adjusted <- base * (1 - 0.08 * cos(2 * pi * u / 3)) / (1 - 0.08)
+plot(u, base, type = "l", col = "grey45", lwd = 2, lty = 2,
+     ylim = c(0, 1.05), xlab = "Distance", ylab = "Detection probability")
+lines(u, adjusted, col = bl, lwd = 3)
+legend("topright", c("Key function", "Key + adjustment"),
+       col = c("grey45", bl), lty = c(2, 1), lwd = c(2, 3), bty = "n")
+```
+
+Жөнөкөйдөн баштаңыз. Ийкемдүүлүктү маалыматтар колдогондо гана кошуңуз. Ийри сызык $g(0)=1$ менен биологиялык жактан ишенимдүү бойдон калышы керек.
+
+\scriptsize
+Графиктеги жазуулар: «Key function» - негизги функция; «Key + adjustment» - негизги функция + оңдоочу мүчө; «Detection probability» - табуу ыктымалдыгы; «Distance» - аралык.
+
+## Ар бир томпокту эмес, мыйзам ченемдүүлүктү сүрөттөңүз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+```{r model-complexity, fig.height=2.8, out.height="1.45in"}
+plot_style(c(1, 3))
+y <- c(1, 0.96, 0.99, 0.78, 0.79, 0.52, 0.5, 0.28, 0.22, 0.07)
+z <- seq(0, 3, length.out = length(y))
+for (j in 1:3) {
+  plot(z, y, pch = 16, col = "grey55", ylim = c(0, 1.05),
+       xlab = "Distance", ylab = if (j == 1) "Relative detections" else "",
+       main = c("Too rigid", "Useful smooth shape", "Follows every bump")[j])
+  if (j == 1) abline(h = 0.7, col = rd, lwd = 2)
+  if (j == 2) lines(u, g(u, 1.4), col = bl, lwd = 2)
+  if (j == 3) lines(z, y, col = rd, lwd = 2)
+}
+```
+
+<!-- Adapted visually from L06's complexity example. These are illustrative
+patterns, not three fitted distance models or probability-scaled histograms. -->
+
+Кичинекей томпоктор тандоонун ызы-чуусу болушу мүмкүн. Ашыкча ийкемдүүлүк эсепке алууну кайталаганда туруксуз оңдоону бериши мүмкүн.
+
+\scriptsize
+Графиктердеги жазуулар: «Too rigid» - өтө катуу; «Useful smooth shape» - пайдалуу жылмакай форма; «Follows every bump» - ар бир томпокту кайталайт; «Relative detections» - табуулардын салыштырмалуу саны; «Distance» - аралык.
+
+## AIC боюнча моделди тандоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+AIC маалыматтарга дал келүүнү жана моделдин татаалдыгын теңдештирет.
+
+- Табуунун ишенимдүү моделдеринин чакан топтомун салыштырыңыз.
+- Төмөнкү AIC ушул топтомдун ичинде көбүрөөк колдоону көрсөтөт.
+- Жакын AIC маанилери тандоо белгисиз экенин билдирет.
+- Бирдей байкоолорго жана кесүү аралыгына тууралган моделдерди салыштырыңыз.
+- Эң төмөнкү AIC бар модель деле маалыматтарды начар сүрөттөшү мүмкүн. Ошондой эле анын маалыматтарды адекваттуу сүрөттөөрүн текшерүү керек.
+
+
+## Моделди тандоо жана дал келүүнү текшерүү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- Source: L06-Distance_Sampling_III.Rmd, slide 29 (Goodness of fit). Wording retained except deletions, typo corrections and noted clarifications. -->
+
+- эң жакшы моделди тандоо үчүн моделди тандоону (AIC) колдонуңуз
+- талапкер модель маалыматтарга канчалык дал келерин салыштырмалуу өлчөө
+- абсолюттук мааниде эч нерсе айтпайт
+- мисалы, начарлардын эң жакшысы?
+- эң жакшы моделди текшерүү үчүн абсолюттук сапаттын өлчөмү керек
+- дал келүү критерийлери
+- модель адекваттуу экенин текшерүүнүн жолу
+- анын негизинде жыйынтык чыгарууга болобу
+
+
+## Дал келүү: байкалган жана күтүлгөн маанилер
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Аралык класстарындагы табуулардын санын модель божомолдогон сан менен салыштырыңыз.
+
+```{r goodness-of-fit, fig.height=2.8, out.height="1.45in"}
+plot_style(c(1, 2))
+obs <- c(22, 20, 19, 14, 10, 7, 5, 3)
+bins <- seq(0, 3, length.out = 9)
+expected <- diff(vapply(bins, function(b) integrate(function(t) g(t, 1.4), 0, b)$value,
+                        numeric(1)))
+expected <- sum(obs) * expected / sum(expected)
+for (j in 1:2) {
+  mids <- barplot(obs, col = adjustcolor(bl, 0.35), border = NA,
+                 ylim = c(0, 28), names.arg = 1:8,
+                 xlab = "Distance band (near to far)", ylab = "Detections",
+                 main = c("Plausible fit", "Systematic mismatch")[j])
+  pred <- if (j == 1) expected else rep(sum(obs) / length(obs), length(obs))
+  lines(mids, pred, col = rd, lwd = 2, type = "b", pch = 16)
+}
+```
+
+Көк мамычалар: байкалган маанилер. Кызыл чекиттер: күтүлгөн маанилер. Туруктуу дал келбөөлөр көңүл бурууну талап кылат.
+
+\scriptsize
+Графиктердеги жазуулар: «Plausible fit» - ишенимдүү дал келүү; «Systematic mismatch» - системалуу дал келбөө; «Detections» - табуулардын саны; «Distance band (near to far)» - аралык классы (жакындан алыска).
+
+## Моделди текшерүү эмнени айта алат?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Аралыктардын гистограммасын жана тууралган моделди бирге карап чыгыңыз.
+- Q - Q графиги аралыктардын байкалган бөлүштүрүлүшүн модель менен салыштырат: жакшы дал келгенде чекиттер диагоналдык сызыкта жатат.
+- Дал келүү критерийлери айырмачылыктарды аныктоого жардам берет.
+- Тегеректөөгө, нөлгө жакын жетишсиздикке же ишенимсиз ийри сызыкка көңүл буруңуз.
+- Жакшы дал келүү жайгаштыруунун репрезентативдүүлүгүн, аралыктардын тактыгын же нөлдөгү идеалдуу табууну далилдебейт.
+- Критерийдин маанисиз натыйжасы табуулардын саны аз болгондо өзгөчө аз маалымат берет.
+
+
+## Кесүү: тышкы аралыкты тандоо
+
+\scriptsize
+\setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+
+Өтө алыскы табуулар, адатта, сейрек кездешет жана аларды так өлчөө кыйын.
+
+Оң жактан кесүү тандалган $w$ аралыгынан тышкаркы табууларды алып салат.
+
+```{r truncation, fig.height=2.0, out.height="1.13in"}
+plot_style()
+plot(u, g(u, 1.1), type = "l", col = bl, lwd = 3, ylim = c(0, 1.05),
+     xlab = "Distance", ylab = "Detection probability")
+rect(2.4, 0, 3, 1.05, col = adjustcolor("grey60", 0.25), border = NA)
+abline(v = 2.4, lty = 2)
+text(2.7, 0.72, "Excluded\ntail")
+text(2.3, 0.97, "w", adj = 1)
+```
+
+<!-- Truncation guidance: https://workshops.distancesampling.org/standrews-2019/intro/lectures/BlockB-detfns-esw-f0.pdf -->
+
+- Моделди тууралаңыз жана изилденген аянтты бирдей аралык чеги менен эсептеңиз.
+- Гистограмманы изилдеп, сейрек, ишенимсиз «куйрукту» алып салыңыз. Сызыктар үчүн эң алыскы табуулардын 5% алып салуу - кеңири таралган баштапкы чекит; моделдин дал келүүсүн жана жакын босого маанилерине сезгичтигин текшериңиз.
+- Кесүү туура эмес пландалган эсепке алууну оңдобойт.
+
+\scriptsize
+Графиктеги жазуулар: «w» - кесүү аралыгы; «Excluded tail» - алынып салынган «куйрук»; «Detection probability» - табуу ыктымалдыгы; «Distance» - аралык.
+
+## Сандын баасына белгисиздик керек
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Белгисиздик төмөнкүлөрдөн келип чыгат:
+
+- Трансекталардын ортосундагы жолугушуу жыштыгынын айырмачылыктары.
+- Табуу функциясын чектүү тандоо боюнча баалоо.
+- Жаныбарлар топтор менен эсептелгенде топтордун өлчөмүн баалоо.
+
+Сыноо аянтчаларындагы эсептөөдөгүдөй эле, баалоону ишеним интервалы менен бериңиз. Кең интервал популяциянын өзгөрүүлөрүн так аныктоо мүмкүнчүлүгүн чектейт.
+
+Көз карандысыз трансекталардын көп саны камтууну жакшыртат жана белгисиздикти баалоого жардам берет; бир сызыктагы көп жолугушуулар сызыктардын ортосундагы өзгөрмөлүүлүк жөнүндө аз маалымат берет.
+
+
+# Чекиттик трансекталар
+
+## Чекиттик эсепке алуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Сызыктар боюнча эсепке алууга альтернатива - кыймылсыз чекиттерден эсепке алуу:
+
+- экологияда, өзгөчө канаттуулар үчүн кеңири колдонулат
+- кыймылдаган эсепке алуучуга реакция кылган түрлөр үчүн артыкчылыктуу
+- түз сызык менен басуу кыйын болгон жерлерде артыкчылыктуу
+
+<!-- Source: L07-Distance_Sampling_IV.Rmd, slide 4 (Point sampling). Wording retained except deletions, typo corrections and noted clarifications. -->
+
+\begin{center}
+\includegraphics[width=0.44\textwidth,height=0.47\textheight,keepaspectratio]{../../figures/region-with-strips.pdf}
+\hfill
+\includegraphics[width=0.44\textwidth,height=0.47\textheight,keepaspectratio]{../../figures/region-with-plots.pdf}
+\end{center}
+
+\scriptsize
+Сол жакта - сызыктуу трансекталар (үзүк тилкелер), оң жакта - чекиттик трансекталар (эсепке алуу чекиттеринин айланасындагы тегеректер); көк чекиттер - табылган жаныбарлар, боз чекиттер - табылбагандар.
+
+## Чекиттик эсепке алуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Чекиттен байкоого чейинки радиалдык аралыкты өлчөңүз.
+
+<!-- Source: L07-Distance_Sampling_IV.Rmd, slide 5 (Point sampling). Wording retained except deletions, typo corrections and noted clarifications. -->
+
+\begin{center}
+\includegraphics[width=0.6\textwidth]{../../figures/point_transect.pdf}
+\end{center}
+
+\scriptsize
+Схема: эсепке алуу чекитинин айланасындагы 1 - 4 концентрдик шакектер; кызыл чекиттер - табылган жаныбарлар, сызыктар - аларга чейинки радиалдык аралыктар.
+
+## Бирдей кеңдиктеги шакектердин аянты ар башка
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Сызык боюнча тилкени чекиттин айланасындагы шакектер менен салыштырыңыз.
+
+```{r strip-versus-rings, fig.height=2.9, out.height="1.45in"}
+par(mfrow = c(1, 2), mar = c(0, 0, 2, 0))
+plot(0, 0, type = "n", xlim = c(-0.4, 4.5), ylim = c(-0.4, 4.5),
+     asp = 1, axes = FALSE, xlab = "", ylab = "", main = "Line: equal areas")
+for (j in 0:3) {
+  rect(j, 0, j + 1, 4, col = adjustcolor(bl, 0.15 + j * 0.1), border = "white")
+  text(j + 0.5, 2, "1")
+}
+segments(0, 0, 0, 4, lwd = 3)
+plot(0, 0, type = "n", xlim = c(-4.5, 4.5), ylim = c(-4.5, 4.5),
+     asp = 1, axes = FALSE, xlab = "", ylab = "", main = "Point: increasing areas")
+theta <- seq(0, 2 * pi, length.out = 300)
+for (j in 4:1) polygon(j * cos(theta), j * sin(theta),
+                        col = adjustcolor(bl, 0.15 + (j - 1) * 0.1), border = "white")
+points(0, 0, pch = 16)
+text(c(0.5, 1.5, 2.5, 3.5), rep(0, 4), c("1", "3", "5", "7"))
+```
+
+Сандар салыштырмалуу аянттарды көрсөтөт. Жаныбарлардын жыштыгы бирдей болгондо кеңирээк тышкы шакектерде жаныбарлар көбүрөөк: бирдей сандар эмес, 1, 3, 5, 7.
+
+\scriptsize
+Схемалардагы жазуулар: «Line: equal areas» - сызык: бирдей аянттар; «Point: increasing areas» - чекит: өсүүчү аянттар.
+
+## Идеалдуу табууда эмнени көрөбүз?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+```{r perfect-line-point, fig.height=2.6, out.height="1.45in"}
+plot_style(c(1, 2))
+barplot(rep(10, 4), names.arg = 1:4, col = bl, border = NA,
+        ylim = c(0, 75), main = "Line transect", xlab = "Distance band",
+        ylab = "Expected animals")
+barplot(10 * c(1, 3, 5, 7), names.arg = 1:4, col = bl, border = NA,
+        ylim = c(0, 75), main = "Point transect", xlab = "Distance band",
+        ylab = "Expected animals")
+```
+
+Ар бир жаныбар табылса да, табуулардын саны радиалдык аралык менен өсөт, анткени шакектер чоңоёт. Сызыктуу трансекталар үчүн бирдей эсептөөлөр жөнүндөгү аргумент чекиттерге колдонулбайт.
+
+\scriptsize
+Графиктердеги жазуулар: «Line transect» - сызыктуу трансекта; «Point transect» - чекиттик трансекта; «Expected animals» - жаныбарлардын күтүлгөн саны; «Distance band» - аралык классы.
+
+## Мейкиндик көбүрөөк, бирок табуу начарыраак
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Чекиттик эсепке алууларда бир убакта эки эффект аракет кылат:
+
+```{r point-distance-pattern, fig.height=2.7, out.height="1.45in"}
+plot_style(c(1, 3))
+r <- seq(0, 3, length.out = 300)
+plot(r, r, type = "l", lwd = 3, col = grn, xlab = "Radial distance",
+     ylab = "Relative area", main = "More space")
+plot(r, g(r, 1), type = "l", lwd = 3, col = bl, xlab = "Radial distance",
+     ylab = "Detection probability", main = "Harder to detect")
+plot(r, r * g(r, 1), type = "l", lwd = 3, col = rd, xlab = "Radial distance",
+     ylab = "Relative detections", main = "Combined pattern")
+```
+
+<!-- Last panel is an unnormalised expected distance distribution, not g(r).
+The software accounts for radial geometry; no integral or derivative needed. -->
+
+Табуу ыктымалдыгы нөлдө максималдуу болсо да, байкалган гистограмманын чокусу нөлдөн алыс болушу мүмкүн.
+
+\scriptsize
+Графиктердеги жазуулар: «More space» - мейкиндик көбүрөөк; «Harder to detect» - табуу кыйыныраак; «Combined pattern» - жалпы сүрөт; «Relative area» - салыштырмалуу аянт; «Detection probability» - табуу ыктымалдыгы; «Relative detections» - табуулардын салыштырмалуу саны; «Radial distance» - радиалдык аралык.
+
+## Программа трансекталардын түрлөрүнүн ортосундагы айырмачылыктарды эске алат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Эсепке алуунун эки түрү тең табуу ийри сызыгын баалайт жана байкалбай калган жаныбарлар үчүн оңдоо киргизет.
+
+|  | Сызыктуу трансекта | Чекиттик трансекта |
+| :--- | :--- | :--- |
+| Катталуучу аралык | Сызыкка перпендикулярдуу | Чекиттен радиалдык |
+| Бирдей кеңдиктеги класстар | Бирдей аянттар | Өсүүчү аянттар |
+| Эсепке алуу аракети | Сызыктын иш жүзүндөгү узундугу | Чекиттик эсепке алуулардын саны |
+| Изилденүүчү аянттын формасы | Тилке | Тегерек |
+
+Талдоодо эсепке алуунун туура түрүн көрсөтүңүз.
+
+
+## Чекиттик эсепке алууда эмнени эске алуу керек
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- L07 comparison, clarified using Buckland (2006), sections Methods 1--2.
+Counting songbursts instead requires cue-count methods and cue-rate information;
+that extension is outside this introductory lecture. -->
+
+Чекиттик эсепке алуу белгилүү бир учурда бар болгон жаныбарларды сүрөттөөгө арналган.
+
+- Узак эсепке алуулар жаныбарларга изилденүүчү тегерекке кирүүгө мүмкүндүк берет.
+- Жакындап келе жаткан жаныбарлар баштапкыдан кичине аралыкта табылышы мүмкүн.
+- Чекиттин жанындагы үнсүз канаттуулар идеалдуу табуу жөнүндөгү божомолду баары бир бузушу мүмкүн.
+- Бир эле канаттуунун кайталанган сайрашы - кошумча особдор эмес.
+
+«Ирмемдик сүрөт» протоколу канаттуулардын белгиленген учурдагы абалын каттайт. Канаттууларды табуу үчүн керектүү убакыт да, түрдүн жүрүм-туруму да маанилүү.
+
+Жылыш жөнүндөгү ойлор сызыктуу трансекталарга да тиешелүү.
+
+
+## Мисал: Монтрейвде ыкмаларды салыштыруу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Монтрейвде (Шотландия) Бакленд (Buckland, 2006) сайроочу канаттуулардын эркектерин эсепке алууларды аймактарды интенсивдүү картага түшүрүү менен салыштырган.
+
+| Ыкма | Чымчыктын (зяблик) жыштыгы | Чөп чымчыгынын (крапивник) жыштыгы |
+| :--- | :--- | :--- |
+| Аймактарды картага түшүрүү | 0,75 | 1,30 |
+| Классикалык чекиттик трансекталар | 1,03 (0,74–1,43) | 1,29 (0,80–2,11) |
+| Сызыктуу трансекталар | 0,64 (0,46–0,90) | 1,07 (0,87–1,31) |
+
+Жыштык - гектарга туура келген эркектердин саны; кашаада - 95% ишеним интервалдары.
+
+Баалоолор жана интервалдар шайкештикти жана белгисиздикти көрсөтөт; интенсивдүү картага түшүрүүнүн натыйжасы
+
+- так белгилүү чындык эмес, эталондук баалоо. Булак: Buckland (2006), The Auk 123: 345–357.
+
+
+## Бирдей тактыктагы аракеттерди салыштыруу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Монтрейвде CV = 10% жетүү үчүн керектүү эсепке алуу сааттарынын баасы:
+
+```{r montrave-effort, fig.height=2.5, out.height="1.45in"}
+plot_style()
+par(mar = c(3.5, 3.8, 3.5, 0.7))
+effort_bars <- barplot(rbind(c(28, 61), c(22, 11)), beside = TRUE,
+        names.arg = c("Chaffinch", "Wren"), col = c("grey65", bl),
+        border = NA, ylim = c(0, 75), ylab = "Estimated field hours")
+text(effort_bars, c(28, 22, 61, 11) + 3, c(28, 22, 61, 11), cex = 0.9)
+legend("top", c("Conventional point transects", "Line transects"),
+       fill = c("grey65", bl), bty = "n", cex = 0.85,
+       horiz = TRUE, inset = c(0, -0.2), xpd = NA)
+```
+
+<!-- Hours are extrapolated to a common precision target, not the actual
+hours used in the original surveys. CV = SE / estimate. The source study
+also compared snapshot and cue-count methods; those are not pooled with the
+conventional point-count figures shown here. -->
+
+CV баалоого салыштырмалуу белгисиздикти сүрөттөйт: канчалык төмөн болсо, ошончолук так. Бул жерде сызыктар азыраак аракетти талап кылды, өзгөчө чөп чымчыгы үчүн. Тандоо баары бир түргө, рельефке жана репрезентативдүү маршруттарды салуу мүмкүнчүлүгүнө көз каранды.
+
+Булак: Buckland (2006).
+
+\scriptsize
+Графиктеги жазуулар: «Conventional point transects» - классикалык чекиттик трансекталар; «Line transects» - сызыктуу трансекталар; «Estimated field hours» - талаа сааттарынын баасы; «Chaffinch» - чымчык (зяблик) (28 жана 22 саат); «Wren» - чөп чымчыгы (крапивник) (61 жана 11 саат).
+
+# Табуу аралыктан гана эмес, башка нерселерден да көз каранды болушу мүмкүн
+
+## Табуу ковариаттары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Ковариат - табууга таасир этиши мүмкүн болгон катталуучу фактор.
+
+- Эсепке алуу: байкоочу, кеме же байкоо жабдуулары.
+- Чөйрө: жашоо чөйрөсү, деңиздин толкуну, аба ырайы же көрүнүү.
+- Жаныбар же топ: жынысы же топтун өлчөмү.
+- Эсепке алуу учурунда маанилүү факторлорду ырааттуу каттаңыз, анын ичинде табуусуз эсепке алуулардагы шарттарды да.
+- Мүмкүн болгон предикторлордун узун тизмесин эмес, экологиялык жактан негизделген бир нече ковариатты колдонуңуз.
+
+
+## Бир аралык - ар кандай табуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+```{r covariate-curves, fig.height=2.6, out.height="1.45in"}
+plot_style()
+plot(u, g(u, 1.5), type = "l", col = bl, lwd = 3, ylim = c(0, 1.05),
+     xlab = "Distance", ylab = "Detection probability")
+lines(u, g(u, 0.8), col = rd, lwd = 3)
+legend("topright", c("Good visibility", "Poor visibility"),
+       col = c(bl, rd), lwd = 3, bty = "n")
+```
+
+Көрүнүүнү киргизүү ар кандай шарттарда табуунун ар кандай аралыгын эске алууга мүмкүндүк берет. Орточо табылуучулук төмөн болгон жерде оңдоо чоңураак.
+
+Эки ийри сызык тең мурдагыдай эле нөлдүк аралыкта ишенимдүү табууну божомолдойт.
+
+\scriptsize
+Графиктеги жазуулар: «Good visibility» - жакшы көрүнүү; «Poor visibility» - начар көрүнүү; «Detection probability» - табуу ыктымалдыгы; «Distance» - аралык.
+
+## Ковариаттар ар дайым керекпи?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+<!-- L08: pooling robustness is conditional, not a guarantee that any chosen
+parametric key will adequately fit an arbitrary mixture of detection curves. -->
+
+Аралыкты гана колдонгон модель өзгөрмөлүү табууда да жакшы иштей алат, эгер:
+
+- Нөлдүк аралыктагы жаныбарлар бардык маанилүү шарттарда табылса.
+- Табууга таасир эткен шарттар сызыкка же чекитке чейинки аралыктан көз каранды болбосо.
+- Эгер бул шарттар аткарылса, классикалык аралык боюнча эсепке алуу (CDS) бириктирүүгө туруктуу (pooling robust) деп аталат: бириктирилген ийри сызык аралыктардын жалпы бөлүштүрүлүшүн адекваттуу сүрөттөйт.
+- Ковариаттар айырмачылыктар чоң болгондо жардам берет, тактыкты жогорулатат жана жашоо чөйрөлөрүнүн же эсепке алуу шарттарынын ортосунда туура салыштырууларды камсыз кылат.
+- Аймактагы жалпы сан үчүн адекваттуу болгон бириктирилген оңдоо табылуучулугу ар кандай болгон жашоо чөйрөлөрү боюнча өзүнчө баалоолор үчүн жараксыз болушу мүмкүн.
+
+
+## Ковариаттарды качан киргизүү керек
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Бириктирүүгө туруктуулукка карабастан, табуунун бир тектүү эместигин ковариаттардын жардамы менен эске алуу пайдалуу болгон учурлар бар:
+- Бул тактыкты жогорулатышы мүмкүн (же, башкача айтканда, керектүү тандоонун көлөмүн азайтат).
+- «Бириктирилген» табуу функциясын колдонгондо субаймактар үчүн сандын баалоолору четтетилиши мүмкүн.
+- Эгер бизди ковариаттардын табылуучулукка тийгизген таасири атайын кызыктырса.
+
+
+# Жыйынтыктар
+
+## Лекциянын кыскача мазмуну
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+- Аралык боюнча эсепке алуу (DS) экологиялык эсепке алууларда толук эмес табууну эске алуу менен санды баалайт.
+- Биз табылуучулук байкоочудан аралык менен кантип өзгөрөрүн сүрөттөгөн табуу функциясын баалайбыз; бул канча жаныбар байкалбай калганын баалоого мүмкүндүк берет.
+- Классикалык DSтин негизги божомолдору - трансекталардын жайгашуусуна карата жаныбарлардын бирдей жыштыгы жана нөлдүк аралыктагы идеалдуу табуу. Бул божомолдорду жумшартуу DSтин татаалыраак моделдерин талап кылат.
+- Эсепке алуунун кеңири таралган түрлөрү - сызыктуу трансекталар жана чекиттик эсепке алуу. Геометрияны программа эске алат.
+- Ковариаттар тактыкты жогорулатып, чечмелөөнү жеңилдетиши мүмкүн, бирок четтетилбеген жалпы баалоолор үчүн милдеттүү эмес.
+
+
+## Эсепке алуудан баалоого
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \y/\txt in {3/Репрезентативдүү сызыктар же чекиттер,2/Табуулар + аралыктар + эсепке алуу аракети,1/Табуу модели + текшерүүлөр,0/Жыштык жана сан + ишеним интервалдары} {
+  \node[draw=bl,fill=bl!5,rounded corners,text width=8.5cm,align=center,minimum height=0.65cm,font=\small] at (0,\y) {\txt};
+}
+\foreach \y in {3,2,1} {\draw[->,thick] (0,\y-0.36) -- (0,\y-0.63);}
+\end{tikzpicture}
+\end{center}
+
+Практикалык сабакта биз эсепке алуу жазууларын талдап, R тилинде талапкер моделдерди тууралап, алардын дал келүүсүн текшерип, алынган баалоолорду чечмелейбиз.
+
+
+## Аралык боюнча эсепке алуу боюнча онлайн ресурстар
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+Сент-Эндрюс университети, атап айтканда CREEM - аралык боюнча эсепке алуу иштелип чыккан жер; бул жерде татаалыраак темаларды кошкондо онлайн ресурстардын жана окуу материалдарынын чоң каталогу бар:
+
+- Онлайн окутуу жана ресурстар: https://workshops.distancesampling.org/online-course/
+- Аралык боюнча эсепке алуу боюнча башка ресурстар: http://distancesampling.org/
+
+

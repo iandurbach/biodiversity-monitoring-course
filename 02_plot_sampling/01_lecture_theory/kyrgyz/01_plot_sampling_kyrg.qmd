@@ -1,0 +1,1911 @@
+---
+title: Үлгү аянтчалары боюнча эсептөө ыкмасы
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 2-модуль
+mainfont: Arial
+sansfont: Arial
+monofont: Menlo
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{arydshln}
+        \usepackage{animate}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: t
+urlcolor: teal
+---
+
+## Бул модулдун максаттары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r setup, echo=FALSE,warning=FALSE,message=FALSE}
+library(tidyverse); library(cowplot); library(nimble); library(primer)
+library(latex2exp); library(ggthemes); library(popbio)
+library(plotrix); library(scico); library(viridis); library(ggridges)
+library(gganimate)
+
+#global par
+knitr::opts_knit$set(global.par = TRUE) 
+
+#folder where images are stored
+
+#function to control font size of r code in code chunks
+def.chunk.hook  <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(
+  chunk = function(x, options){
+            x <- def.chunk.hook(x, options)
+            ifelse(options$size != "normalsize", 
+                   paste0("\n \\", options$size,"\n\n", x, "\n\n \\normalsize"), 
+                   x)
+})
+
+# tiny < scriptsize < footnotesize < small < 
+# normalsize < large	< Large < LARGE < huge < Huge
+
+# place images using tikz (maximum flexibility for placement) 
+#\begin{tikzpicture}[remember picture, overlay]
+#\node[xshift=-2.5cm, yshift=-2.4cm] at (current page){
+
+# place equations using tikz (maximum flexibility for placement) 
+# Original title illustration omitted.
+#\node[xshift=3.7cm, yshift=-1.5cm] at (current page){\small $z_1 \sim \mbox{Bernoulli}(\psi_1)$};
+#\node[xshift=3.7cm, yshift=-2.1cm] at (current page){\small $z_{it} \sim \mbox{Bernoulli}(\psi_{it})$};
+#\node[xshift=3.7cm, yshift=-2.7cm] at (current page){\small $\psi_{it} = (1-z_{it-1})\gamma + z_{it-1}(1-\varepsilon)$};
+#\node[xshift=3.7cm, yshift=-3.3cm] at (current page){\small $y_{it} \sim \mbox{binomial}(J_{it},p\times z_{it})$};
+#\end{tikzpicture}
+
+
+grn <- rgb(0.55, 0.71, 0.0, maxColorValue = 1)
+rd <- rgb(0.82, 0.1, 0.26, maxColorValue = 1)
+bl <- rgb(0.16, 0.32, 0.75, maxColorValue = 1)
+```
+
+```{r simulation-setup, echo=FALSE, message=FALSE, warning=FALSE, results='hide'}
+library(tidyverse)
+library(spatstat.geom)
+library(spatstat.random)
+
+set.seed(2409)
+
+# Shared settings -------------------------------------------------------------
+region_side <- 20
+region_area <- region_side^2
+plot_radius <- 1
+tree_abundance <- 500
+n_repeats <- 2000
+blue <- rgb(0.16, 0.32, 0.75)
+red <- rgb(0.82, 0.1, 0.26)
+
+# Count trees that occur in at least one circular plot.
+count_in_plots <- function(trees, centres, radius = plot_radius) {
+  inside <- vapply(seq_len(nrow(centres)), function(j) {
+    (trees$x - centres$x[j])^2 + (trees$y - centres$y[j])^2 <= radius^2
+  }, logical(nrow(trees)))
+  sum(rowSums(inside) > 0)
+}
+
+# Place circular plots at random, rejecting candidates that overlap an
+# accepted plot. Plot centres stay at least one radius from the region edge.
+random_nonoverlap_centres <- function(n, side = region_side,
+                                      radius = plot_radius,
+                                      x_bounds = c(0, side)) {
+  centres <- tibble(x = numeric(), y = numeric())
+  attempts <- 0
+  while (nrow(centres) < n && attempts < 10000) {
+    candidate <- tibble(x = runif(1, x_bounds[1] + radius, x_bounds[2] - radius),
+                        y = runif(1, radius, side - radius))
+    far_enough <- nrow(centres) == 0 ||
+      all((centres$x - candidate$x)^2 + (centres$y - candidate$y)^2 >=
+            (2 * radius)^2)
+    if (far_enough) centres <- bind_rows(centres, candidate)
+    attempts <- attempts + 1
+  }
+  stopifnot(nrow(centres) == n)
+  centres
+}
+
+stratified_centres <- function() {
+  bind_rows(
+    random_nonoverlap_centres(4, x_bounds = c(0, region_side / 2)) |>
+      mutate(stratum = "West"),
+    random_nonoverlap_centres(5, x_bounds = c(region_side / 2, region_side)) |>
+      mutate(stratum = "East")
+  )
+}
+
+# Randomize the origin of an otherwise regular grid while keeping all plots
+# inside the survey region. Illustrative maps use the centred grid itself.
+random_start <- function(centres, x_shift = c(-2, 2), y_shift = c(-2, 2)) {
+  centres |>
+    mutate(x = x + runif(1, x_shift[1], x_shift[2]),
+           y = y + runif(1, y_shift[1], y_shift[2]))
+}
+
+# Coordinates used to draw circular plots with ggplot2.
+circle_data <- function(centres, design, radius = plot_radius) {
+  theta <- seq(0, 2 * pi, length.out = 100)
+  map_dfr(seq_len(nrow(centres)), function(j) {
+    tibble(x = centres$x[j] + radius * cos(theta),
+           y = centres$y[j] + radius * sin(theta),
+           plot = paste(design, j), design = design)
+  })
+}
+
+estimate_abundance <- function(trees, centres, radius = plot_radius) {
+  if ("stratum" %in% names(centres)) {
+    return(sum(vapply(split(centres, centres$stratum), function(plots) {
+      coverage_h <- nrow(plots) * pi * radius^2 / (region_area / 2)
+      count_in_plots(trees, plots, radius) / coverage_h
+    }, numeric(1))))
+  }
+  coverage <- nrow(centres) * pi * radius^2 / region_area
+  count_in_plots(trees, centres, radius) / coverage
+}
+
+theme_sampling <- theme_bw(base_size = 10) +
+  theme(panel.grid = element_blank(),
+        strip.background = element_rect(fill = "grey90"),
+        legend.position = "none")
+
+# Example 1: increasing sampling coverage -------------------------------------
+effort_centres <- list(
+  `9 plots`  = expand_grid(x = seq(3, 17, length.out = 3),
+                           y = seq(3, 17, length.out = 3)),
+  `16 plots` = expand_grid(x = seq(2.5, 17.5, length.out = 4),
+                           y = seq(2.5, 17.5, length.out = 4)),
+  `25 plots` = expand_grid(x = seq(2, 18, length.out = 5),
+                           y = seq(2, 18, length.out = 5))
+)
+
+uniform_example <- tibble(x = runif(tree_abundance, 0, region_side),
+                          y = runif(tree_abundance, 0, region_side))
+
+effort_map_points <- imap_dfr(effort_centres, function(centres, label) {
+  uniform_example |>
+    mutate(sampled = vapply(seq_len(n()), function(i) {
+      any((x[i] - centres$x)^2 + (y[i] - centres$y)^2 <= plot_radius^2)
+    }, logical(1)), design = label)
+}) |>
+  mutate(design = factor(design, levels = names(effort_centres)))
+effort_map_circles <- imap_dfr(effort_centres, circle_data)
+effort_map_circles <- effort_map_circles |>
+  mutate(design = factor(design, levels = names(effort_centres)))
+
+effort_map <- ggplot(effort_map_points, aes(x, y, colour = sampled)) +
+  geom_point(size = 0.45) +
+  geom_path(data = effort_map_circles,
+            aes(x, y, group = plot), inherit.aes = FALSE, linewidth = 0.3) +
+  scale_colour_manual(values = c(`FALSE` = "grey75", `TRUE` = blue)) +
+  coord_equal(xlim = c(0, region_side), ylim = c(0, region_side), expand = FALSE) +
+  facet_wrap(~design, nrow = 1) + labs(x = NULL, y = NULL) + theme_sampling
+
+effort_results <- map_dfr(seq_len(n_repeats), function(rep) {
+  imap_dfr(effort_centres, function(centres, label) {
+    margin <- min(min(centres$x) - plot_radius,
+                  region_side - plot_radius - max(centres$x))
+    tibble(replicate = rep, design = label,
+           estimate = estimate_abundance(
+             uniform_example,
+             random_start(centres, c(-margin, margin), c(-margin, margin))))
+  })
+}) |>
+  mutate(design = factor(design, levels = names(effort_centres)))
+
+effort_summary <- effort_results |>
+  group_by(design) |>
+  summarise(mean = mean(estimate), variance = var(estimate), .groups = "drop")
+
+effort_hist <- ggplot(effort_results, aes(estimate)) +
+  geom_histogram(binwidth = 20, boundary = 0, fill = blue,
+                 colour = "white", linewidth = 0.2) +
+  geom_vline(xintercept = tree_abundance, colour = red, linewidth = 0.9) +
+  facet_wrap(~design, nrow = 1) +
+  coord_cartesian(xlim = c(200, 800)) +
+  labs(x = expression(hat(N)), y = "Number of surveys") + theme_sampling
+
+
+# Example 2: sampling a west-to-east density gradient -------------------------
+systematic_centres <- expand_grid(x = c(3, 10, 17), y = c(3, 10, 17))
+preferential_centres <- expand_grid(x = c(11, 14.5, 18), y = c(3, 10, 17))
+
+# f(x) is proportional to x^2, so inverse-transform sampling gives x = L U^(1/3).
+gradient_population <- function(n = tree_abundance) {
+  tibble(x = region_side * runif(n)^(1/3),
+         y = runif(n, 0, region_side))
+}
+
+gradient_example <- gradient_population()
+gradient_example_centres <- list(
+  Systematic = systematic_centres,
+  Random = random_nonoverlap_centres(9),
+  Stratified = stratified_centres(),
+  `Eastern-biased` = preferential_centres
+)
+
+gradient_map_points <- imap_dfr(gradient_example_centres,
+                                ~mutate(gradient_example, design = .y)) |>
+  mutate(design = factor(design,
+                         levels = c("Systematic", "Random", "Stratified", "Eastern-biased")))
+gradient_map_circles <- imap_dfr(gradient_example_centres, circle_data)
+gradient_map_circles <- gradient_map_circles |>
+  mutate(design = factor(design,
+                         levels = c("Systematic", "Random", "Stratified", "Eastern-biased")))
+gradient_map <- ggplot(gradient_map_points, aes(x, y)) +
+  geom_vline(data = tibble(design = factor("Stratified",
+               levels = levels(gradient_map_points$design))),
+             xintercept = region_side / 2, linetype = "dashed",
+             colour = "grey45", linewidth = 0.3) +
+  geom_point(colour = blue, size = 0.5, alpha = 0.8) +
+  geom_path(data = gradient_map_circles,
+            aes(x, y, group = plot), inherit.aes = FALSE, linewidth = 0.35) +
+  coord_equal(xlim = c(0, region_side), ylim = c(0, region_side), expand = FALSE) +
+  facet_wrap(~design, nrow = 1) + labs(x = "West  →  East", y = NULL) + theme_sampling
+
+gradient_results <- map_dfr(seq_len(n_repeats), function(rep) {
+  layouts <- list(Systematic = random_start(systematic_centres),
+                  Random = random_nonoverlap_centres(9),
+                  Stratified = stratified_centres(),
+                  `Eastern-biased` = random_start(
+                    preferential_centres, c(-1, 1), c(-2, 2)))
+  imap_dfr(layouts, function(centres, label) {
+    tibble(replicate = rep, design = label,
+           estimate = estimate_abundance(gradient_example, centres))
+  })
+}) |>
+  mutate(design = factor(design,
+                         levels = c("Systematic", "Random", "Stratified", "Eastern-biased")))
+
+gradient_summary <- gradient_results |>
+  group_by(design) |>
+  summarise(mean = mean(estimate), variance = var(estimate), .groups = "drop")
+
+gradient_hist <- ggplot(gradient_results, aes(estimate)) +
+  geom_histogram(binwidth = 25, boundary = 0, fill = blue,
+                 colour = "white", linewidth = 0.2) +
+  geom_vline(xintercept = tree_abundance, colour = red, linewidth = 0.9) +
+  facet_wrap(~design, nrow = 1) +
+  coord_cartesian(xlim = c(0, 1200)) +
+  labs(x = expression(hat(N)), y = "Number of surveys") + theme_sampling
+
+
+# Example 3: sampling a clustered population ----------------------------------
+survey_window <- owin(c(0, region_side), c(0, region_side))
+
+# rThomas generates parent points and Gaussian clusters around them. We retain
+# 500 offspring so every realization has the same true abundance.
+clustered_population <- function(n = tree_abundance) {
+  repeat {
+    pattern <- rThomas(kappa = 0.08, scale = 0.7, mu = 17,
+                       win = survey_window)
+    if (pattern$n >= n) {
+      keep <- sample.int(pattern$n, n)
+      return(tibble(x = pattern$x[keep], y = pattern$y[keep]))
+    }
+  }
+}
+
+cluster_example <- clustered_population()
+cluster_example_centres <- list(
+  Systematic = systematic_centres,
+  Random = random_nonoverlap_centres(9),
+  Stratified = stratified_centres(),
+  `Eastern-biased` = preferential_centres
+)
+cluster_map_points <- imap_dfr(cluster_example_centres,
+                               ~mutate(cluster_example, design = .y)) |>
+  mutate(design = factor(design,
+                         levels = c("Systematic", "Random", "Stratified", "Eastern-biased")))
+cluster_map_circles <- imap_dfr(cluster_example_centres, circle_data)
+cluster_map_circles <- cluster_map_circles |>
+  mutate(design = factor(design,
+                         levels = c("Systematic", "Random", "Stratified", "Eastern-biased")))
+cluster_map <- ggplot(cluster_map_points, aes(x, y)) +
+  geom_vline(data = tibble(design = factor("Stratified",
+               levels = levels(cluster_map_points$design))),
+             xintercept = region_side / 2, linetype = "dashed",
+             colour = "grey45", linewidth = 0.3) +
+  geom_point(colour = blue, size = 0.5, alpha = 0.75) +
+  geom_path(data = cluster_map_circles,
+            aes(x, y, group = plot), inherit.aes = FALSE, linewidth = 0.35) +
+  coord_equal(xlim = c(0, region_side), ylim = c(0, region_side), expand = FALSE) +
+  facet_wrap(~design, nrow = 1) + labs(x = NULL, y = NULL) + theme_sampling
+
+cluster_results <- map_dfr(seq_len(n_repeats), function(rep) {
+  layouts <- list(Systematic = random_start(systematic_centres),
+                  Random = random_nonoverlap_centres(9),
+                  Stratified = stratified_centres(),
+                  `Eastern-biased` = random_start(
+                    preferential_centres, c(-1, 1), c(-2, 2)))
+  imap_dfr(layouts, function(centres, label) {
+    tibble(replicate = rep, design = label,
+           estimate = estimate_abundance(cluster_example, centres))
+  })
+}) |>
+  mutate(design = factor(design,
+                         levels = c("Systematic", "Random", "Stratified", "Eastern-biased")))
+
+cluster_summary <- cluster_results |>
+  group_by(design) |>
+  summarise(mean = mean(estimate), variance = var(estimate), .groups = "drop")
+
+cluster_hist <- ggplot(cluster_results, aes(estimate)) +
+  geom_histogram(binwidth = 50, boundary = 0, fill = blue,
+                 colour = "white", linewidth = 0.2) +
+  geom_vline(xintercept = tree_abundance, colour = red, linewidth = 0.9) +
+  facet_wrap(~design, nrow = 1) +
+  coord_cartesian(xlim = c(0, 1600)) +
+  labs(x = expression(hat(N)), y = "Number of surveys") + theme_sampling
+
+```
+
+- үлгү аянтчалары боюнча эсептөө ыкмасы менен таанышуу. Анын ичинде:
+    - Тандоо схемасын иштеп чыгууда кайсы жагдайларды эске алуу керектигин түшүнүү
+    - Маалыматтар кандайча чогултуларын үйрөнүү
+    - Кандай негизги божомолдор кабыл алынарын кароо
+- Үлгүдөн алынган маалыматтардан популяциянын санын баалоого өтүү
+    - Тандалма бөлүштүрүүлөрдү жана алардын касиеттерин түшүнүү
+    - Ыктымалдык моделдерге негизделген санды баалоочу функцияларды колдонуу
+    - Чекиттик баалар менен байланышкан белгисиздикти сандык түрдө көрсөтүү
+
+<!-- Adapted from L01-Plot_Sampling_I.Rmd -->
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2.4cm] at (current page){
+\includegraphics[height=1.3in]{../../figures/goals2}};
+\end{tikzpicture}
+
+## Күтүлгөн окуу натыйжалары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Лекцияны жана практикалык сабакты аяктаганда сиз төмөнкүлөрдү аткара алышыңыз керек:
+
+- Популяцияны, эсеп жүргүзүлүүчү аймакты жана ылайыктуу үлгү аянтчасынын өлчөмүн аныктоо.
+- Жөнөкөй туш келди, стратификацияланган туш келди жана системалуу тандама схемаларын салыштыруу.
+- Үлгү аянтчаларында эсеп жүргүзүүдө ар бир объектти толук аныктоо эмне үчүн маанилүү экенин түшүндүрүү
+- Тандоо аракетинин көлөмү жана объекттердин мейкиндикте жайгашуусу баалоонун сапатына жана тактыгына кандай таасир берерин түшүндүрүү
+- Аянтчалардагы эсептөөлөрдүн негизинде түшүмдүүлүктү кол менен жана R программасынын жардамы менен баалоо
+- Түшүмдүүлүктүн көрсөткүчтөрү боюнча белгисиздик R программасында кандайча көрсөтүлөрүн жана эсептелерин түшүнүү
+
+## Эмне үчүн бизге особдордун саны кызык?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+сан — популяциядагы особдордун жалпы саны (N) особдордун саны популяциянын абалын баалоодогу негизги көрсөткүч болуп саналат. жапайы жаратылыштагы көпчүлүк популяцияларда бардык жаныбарларды толук санап чыгуу мүмкүн эмес. экологияда популяциянын санын баалоого чоң көңүл бурулат 
+
+- сиз эмне үчүн деп ойлойсуз?
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1in]{../../figures/qm}};
+\end{tikzpicture}
+
+## Эмне үчүн бизге особдордун саны кызык?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+сан — популяциядагы особдордун жалпы саны (N) особдордун саны популяциянын абалын баалоодогу негизги көрсөткүч болуп саналат. жапайы жаратылыштагы көпчүлүк популяцияларда бардык жаныбарларды толук санап чыгуу мүмкүн эмес. экологияда популяциянын санын баалоого чоң көңүл бурулат особдордун саны өзгөчө маанилүү, анткени ал:
+    - жаратылышты коргоо боюнча муктаждыктарды аныктоого;
+    - башкаруу жана сактоо чараларын пландаштырууга;
+    - … жана дагы көп нерсе үчүн
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-4cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.3in]{../../figures/seber}};
+\node[xshift=-1.3cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.3in]{../../figures/williamsetal}};
+\node[xshift=1.3cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.3in]{../../figures/borchersetal}};
+\node[xshift=4cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.3in]{../../figures/keryroyle}};
+\end{tikzpicture}
+
+# Үлгү аянтчалары боюнча эсептөө ыкмасы: негизги түшүнүктөр
+
+## Особдордун санын кантип баалоого болот?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r, echo=FALSE, message=FALSE, error=FALSE, warning=FALSE, results='hide'}
+
+# function copied from "oSCR" package, which is not on CRAN. 
+# copying here for ease of running. 
+e2dist <- function(x, y){
+  if (!is.matrix(x)) x <- as.matrix(x)
+  if (!is.matrix(y)) y <- as.matrix(y)
+  i <- sort(rep(1:nrow(y), nrow(x)))
+  dvec <- sqrt((x[, 1] - y[i, 1])^2 + (x[, 2] - y[i, 2])^2)
+  matrix(dvec, nrow = nrow(x), ncol = nrow(y), byrow = F)
+}
+  
+
+pdf(file=NULL,width = 4, height = 4)
+par(oma=c(0,0,0,0),mar=c(1,1,1,1))
+plot(NULL, type="n",axes = FALSE, ann=FALSE, xlim=c(0,10),ylim=c(0,10))
+box(bty="o")
+dev.off()
+
+pdf(file=NULL,width = 4, height = 4)
+par(oma=c(0,0,0,0),mar=c(1,1,1,1))
+plot(NULL, type="n",axes = FALSE, ann=FALSE, xlim=c(0,10),ylim=c(0,10))
+set.seed(1234)
+pts <- cbind(runif(125,0,10),runif(125,0,10))
+plots <- expand.grid(seq(2,8,length=3),seq(2,8,length=3))
+strips <- cbind(rep(seq(2,8,3),each=1000),rep(seq(0,10,length=1000),times=3))
+points(pts, pch=16, cex=1.3, col=bl)
+box(bty="o")
+dev.off()
+
+pdf(file=NULL,width = 4, height = 4)
+par(oma=c(0,0,0,0),mar=c(1,1,1,1))
+plot(NULL, type="n",axes = FALSE, ann=FALSE, xlim=c(0,10),ylim=c(0,10))
+clr <- ifelse(apply(e2dist(pts,plots),1,min)<0.75,bl,"grey")
+points(pts,pch=16, cex=1.3, col=clr)
+for(i in 1:nrow(plots)) draw.circle(x = plots[i,1],y = plots[i,2], radius = 0.75)
+points(plots, pch=3)
+box(bty="o")
+dev.off()
+
+pdf(file=NULL,width = 4, height = 4)
+par(oma=c(0,0,0,0),mar=c(1,1,1,1))
+plot(NULL, type="n",axes = FALSE, ann=FALSE, xlim=c(0,10),ylim=c(0,10))
+clr <- ifelse(apply(e2dist(pts,plots),1,min)<0.75,bl,"grey")
+samplesizeP <- apply(e2dist(pts,plots)<0.75,2,sum)
+points(pts,pch=16, cex=1.3, col=clr)
+for(i in 1:nrow(plots)) draw.circle(x = plots[i,1],y = plots[i,2], radius = 0.75)
+points(plots, pch=paste(samplesizeP), cex=1.6)
+box(bty="o")
+dev.off()
+
+pdf(file=NULL,width = 4, height = 4)
+par(oma=c(0,0,0,0),mar=c(1,1,1,1))
+plot(NULL, type="n",axes = FALSE, ann=FALSE, xlim=c(0,10),ylim=c(0,10))
+clr <- ifelse(apply(e2dist(pts,strips),1,min)<0.5,bl,"grey")
+points(pts,pch=16, cex=1.3, col=clr)
+abline(v=c(unique(strips[,1])-0.5,unique(strips[,1])+0.5),lty=2)
+box(bty="o")
+dev.off()
+
+pdf(file=NULL,width = 4, height = 4)
+par(oma=c(0,0,0,0),mar=c(1,1,1,1))
+plot(NULL, type="n",axes = FALSE, ann=FALSE, xlim=c(0,10),ylim=c(0,10))
+clr <- ifelse(apply(e2dist(pts,strips),1,min)<0.5,bl,"grey")
+samplesizeS <- c(sum(apply(e2dist(pts,strips[1:1000,])<0.5,1,sum)>0),
+                 sum(apply(e2dist(pts,strips[1001:2000,])<0.5,1,sum)>0),
+                 sum(apply(e2dist(pts,strips[2001:3000,])<0.5,1,sum)>0))
+points(pts,pch=16, cex=1.3, col=clr)
+abline(v=c(unique(strips[,1])-0.5,unique(strips[,1])+0.5),lty=2)
+text(x = c(unique(strips[,1])),y=rep(0.1,3),labels = paste(samplesizeS), cex=1.6)
+box(bty="o")
+dev.off()
+```
+
+- Эсеп жүргүзүлүүчү аймакты аныктоо керек.
+    - изилденүүчү популяциянын бардык особдору жайгашкан аймак
+    - иммиграция жана эмиграция үчүн жабык
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.5cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.7in]{../../figures/region}};
+\end{tikzpicture}
+
+## Особдордун санын кантип баалоого болот?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Эсеп жүргүзүлүүчү аймакты аныктоо керек.
+    - изилденүүчү популяциянын бардык особдору жайгашкан аймак
+    - иммиграция жана эмиграция үчүн жабык
+- Эң жөнөкөй чечим - толук каттоо жүргүзүү.
+    - популяциядагы бардык жаныбарларды санап чыгуу.
+    - бирок жапайы жаратылыштагы көпчүлүк популяциялар үчүн бул мүмкүн эмес.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.5cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.7in]{../../figures/region-with-points}};
+\end{tikzpicture}
+
+## Особдордун санын кантип баалоого болот?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Эсеп жүргүзүлүүчү аймакты аныктоо керек.
+    - изилденүүчү популяциянын бардык особдору жайгашкан аймак
+    - иммиграция жана эмиграция үчүн жабык
+- Эң жөнөкөй чечим - толук каттоо жүргүзүү.
+    - популяциядагы бардык жаныбарларды санап чыгуу.
+    - бирок жапайы жаратылыштагы көпчүлүк популяциялар үчүн бул мүмкүн эмес.
+- Жөнөкөй ыкмалардын бири - үлгү аянтчалары боюнча эсеп жүргүзүү.
+    - эсеп жүргүзүлүүчү аймактын бир бөлүгүн гана изилдөө.
+    - алынган жыйынтыктарды бүтүндөй аймакка жайылтуу, башкача айтканда экстраполяциялоо.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.5cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.7in]{../../figures/region-with-plots}};
+\node[xshift=-1cm, yshift=-2.3cm] at (current page){Бул идеяга кийинки};
+\node[xshift=-1cm, yshift=-2.7cm] at (current page){бир нече лекция арналат.};
+\node[xshift=1cm, yshift=-2.5cm] at (current page){$\rightarrow$};
+\end{tikzpicture}
+
+## Үлгү аянтчалары боюнча эсептөө ыкмасы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Үлгү аянтчалары боюнча эсептөө ыкмасы
+    - тегерек;
+    - тилке түрүндө, (тик бурчтук)
+    - же башка каалаган формада.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.8cm, yshift=1.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-plots}};
+\node[xshift=3.8cm, yshift=-2.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-strips}};
+\end{tikzpicture}
+
+## Үлгү аянтчалары боюнча эсептөө ыкмасы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Үлгү аянтчалары боюнча эсептөө ыкмасы
+    - тегерек;
+    - тилке түрүндө, (тик бурчтук)
+    - же башка каалаган формада.
+- Аянтчалар эсеп жүргүзүлүүчү аймактын ичинде жайгаштырылат:
+    - системалуу, кокустук баштапкы чекит менен түрдө.
+    - бул кокустук түрдө;
+    - тандалма изилдөөнүн камтуу үлүшүн аныктайт.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.8cm, yshift=1.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-plots}};
+\node[xshift=3.8cm, yshift=-2.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-strips}};
+\end{tikzpicture}
+
+## Үлгү аянтчалары боюнча эсептөө ыкмасы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Үлгү аянтчалары боюнча эсептөө ыкмасы
+    - тегерек;
+    - тилке түрүндө, (тик бурчтук)
+    - же башка каалаган формада.
+- Аянтчалар эсеп жүргүзүлүүчү аймактын ичинде жайгаштырылат:
+    - системалуу, кокустук баштапкы чекит менен түрдө.
+    - бул кокустук түрдө;
+    - тандалма изилдөөнүн камтуу үлүшүн аныктайт.
+- Үлгү аянтчаларындагы эсептөөлөрдөн алынган маалыматтар:
+    - ар бир аянтчанын ичиндеги жаныбарлардын саны эсептелет;
+    - бул маалыматтар тандалманы түзөт (n).
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.8cm, yshift=1.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-plots-with-samplesize}};
+\node[xshift=3.8cm, yshift=-2.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-strips-with-samplesize}};
+\end{tikzpicture}
+
+## Үлгү аянтчалары боюнча эсептөө ыкмасы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Үлгү аянтчалары боюнча эсептөө ыкмасы
+    - тегерек;
+    - тилке түрүндө, (тик бурчтук)
+    - же башка каалаган формада.
+- Аянтчалар эсеп жүргүзүлүүчү аймактын ичинде жайгаштырылат:
+    - системалуу, кокустук баштапкы чекит менен түрдө.
+    - бул кокустук түрдө;
+    - тандалма изилдөөнүн камтуу үлүшүн аныктайт.
+- Үлгү аянтчаларындагы эсептөөлөрдөн алынган маалыматтар:
+    - ар бир аянтчанын ичиндеги жаныбарлардын саны эсептелет;
+    - бул маалыматтар тандалманы түзөт (n).
+- Максат - эсеп жүргүзүлүүчү аймакта канча особь бар экенин баалоо.
+    - бул үчүн статистикалык баалоочу функция керек.
+    - популяциянын санын баалашыбыз керек ($\hat N$ )
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.8cm, yshift=1.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-plots-with-samplesize}};
+\node[xshift=3.8cm, yshift=-2.3cm] at (current page){
+\includegraphics[height=1.4in]{../../figures/region-with-strips-with-samplesize}};
+\end{tikzpicture}
+
+## Үлгү аянтчалары боюнча эсептөө: интуитивдүү баалоочу функция
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функция (estimator) - бул маалыматтарды киргизүү катары алып, бизди кызыктырган чоңдуктун баасын чыгаруучу функция.
+
+## Үлгү аянтчалары боюнча эсептөө: интуитивдүү баалоочу функция
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функция (estimator) - бул маалыматтарды киргизүү катары алып, бизди кызыктырган чоңдуктун баасын чыгаруучу функция.
+
+- Бизди кызыктырган чоңдук: популяциянын саны ($N$)
+- Үлгү аянтчалары боюнча эсеп жүргүзүүдөгү баштапкы маалыматтар:
+    - табылган особдордун саны ($n$)
+    - аянтчалар камтыган жалпы аянт ($a$)
+    - эсеп жүргүзүлүүчү аймактын жалпы аянты ($A$)
+    - мындан изилденген аймактын үлүшү эсептелет ($p_c=a/A$)
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2.7cm] at (current page){
+\includegraphics[height=1.5in]{../../figures/region-with-plots}};
+\end{tikzpicture}
+
+## Үлгү аянтчалары боюнча эсептөө: интуитивдүү баалоочу функция
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функция (estimator) - бул маалыматтарды киргизүү катары алып, бизди кызыктырган чоңдуктун баасын чыгаруучу функция.
+
+- Бизди кызыктырган чоңдук: популяциянын саны ($N$)
+- Үлгү аянтчалары боюнча эсеп жүргүзүүдөгү баштапкы маалыматтар:
+    - табылган особдордун саны ($n$)
+    - аянтчалар камтыган жалпы аянт ($a$)
+    - эсеп жүргүзүлүүчү аймактын жалпы аянты ($A$)
+    - мындан изилденген аймактын үлүшү эсептелет ($p_c=a/A$)
+
+Эгер үлгү аянтчаларындагы тыгыздык бүт аймактагы тыгыздыкты чагылдырат деп кабыл алсак, популяциянын санын төмөнкүдөй баалоого болот:
+
+$$\hat{N} = \frac{n}{a}A$$
+
+## Үлгү аянтчалары боюнча эсептөө: интуитивдүү баалоочу функция
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функция (estimator) - бул маалыматтарды киргизүү катары алып, бизди кызыктырган чоңдуктун баасын чыгаруучу функция.
+
+- Бизди кызыктырган чоңдук: популяциянын саны ($N$)
+- Үлгү аянтчалары боюнча эсеп жүргүзүүдөгү баштапкы маалыматтар:
+    - табылган особдордун саны ($n$)
+    - аянтчалар камтыган жалпы аянт ($a$)
+    - эсеп жүргүзүлүүчү аймактын жалпы аянты ($A$)
+    - мындан изилденген аймактын үлүшү эсептелет ($p_c=a/A$)
+
+Эгер үлгү аянтчаларындагы тыгыздык бүт аймактагы тыгыздыкты чагылдырат деп кабыл алсак, популяциянын санын төмөнкүдөй баалоого болот:
+
+$$\hat{N}(n) = {\frac{n}{a}A =} \frac{n}{\frac{a}{A}}$$
+
+## Үлгү аянтчалары боюнча эсептөө: интуитивдүү баалоочу функция
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функция (estimator) - бул маалыматтарды киргизүү катары алып, бизди кызыктырган чоңдуктун баасын чыгаруучу функция.
+
+- Бизди кызыктырган чоңдук: популяциянын саны ($N$)
+- Үлгү аянтчалары боюнча эсеп жүргүзүүдөгү баштапкы маалыматтар:
+    - табылган особдордун саны ($n$)
+    - аянтчалар камтыган жалпы аянт ($a$)
+    - эсеп жүргүзүлүүчү аймактын жалпы аянты ($A$)
+    - мындан изилденген аймактын үлүшү эсептелет ($p_c=a/A$)
+
+Эгер үлгү аянтчаларындагы тыгыздык бүт аймактагы тыгыздыкты чагылдырат деп кабыл алсак, популяциянын санын төмөнкүдөй баалоого болот:
+
+$$\hat{N}(n) = {\frac{n}{a}A =} {\frac{n}{\frac{a}{A}}} = \frac{n}{p_c}$$
+
+# Мисал 1: Арча дарактары канча?
+
+## Арча дарактары канча?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Экологиялык маселе: арча токойлору (арча сейрек токойлору) Кыргызстандын маанилүү тоолуу экосистемасы болуп саналат. Башкаруу үчүн жооптуу адистерге дарактардын санын баалоо жана алардын санынын өзгөрүшүн аныктоо үчүн натыйжалуу мониторинг стратегиялары керек.
+
+Бардык сүрөттөр: О. Рахмонов (Rahmonov et al., Environ Earth Sci (2017) 76:324)
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-3.35cm, yshift=-1.25cm] at (current page){
+\includegraphics[height=1.25in]{../../figures/juniper/juniper1_rahmonov.png}};
+\node[xshift=-0cm, yshift=-1.25cm] at (current page){
+\includegraphics[height=1.25in]{../../figures/juniper/juniper3_rahmonov.png}};
+\node[xshift=3.35cm, yshift=-1.25cm] at (current page){
+\includegraphics[height=1.25in]{../../figures/juniper/juniper2_rahmonov.png}};
+\node[xshift=0cm, yshift=-3.85cm] at (current page){
+\scriptsize All images by O. Rahmonov (Rahmonov et al., Environ Earth Sci (2017) 76:324)};
+\end{tikzpicture}
+
+## Арча дарактары канча?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Экологиялык маселе: арча токойлору (арча сейрек токойлору) Кыргызстандын маанилүү тоолуу экосистемасы болуп саналат. Башкаруу үчүн жооптуу адистерге дарактардын санын баалоо жана алардын санынын өзгөрүшүн аныктоо үчүн натыйжалуу мониторинг стратегиялары керек.
+
+Тандоо маселеси: арча дарактары кеңири тоолуу аймакка чачырап өскөндө, ал эми талаа топторунун мөөнөтү жана ресурстары чектелүү болгондо, бардык арча дарактарын кантип саноого болот?
+
+## Арча дарактары канча?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Экологиялык маселе: арча токойлору (арча сейрек токойлору) Кыргызстандын маанилүү тоолуу экосистемасы болуп саналат. Башкаруу үчүн жооптуу адистерге дарактардын санын баалоо жана алардын санынын өзгөрүшүн аныктоо үчүн натыйжалуу мониторинг стратегиялары керек.
+
+Тандоо маселеси: арча дарактары кеңири тоолуу аймакка чачырап өскөндө, ал эми талаа топторунун убактысы жана ресурстары чектелүү болгондо, бардык арча дарактарын кантип саноого болот?
+
+Тандоо аркылуу чечим: аймактын репрезентативдүү бөлүгүн изилдеп, байкалган тыгыздыктын негизинде жалпы санды баалоо - үлгү аянтчалары боюнча эсеп жүргүзүү.
+
+## Арча дарактарын эсепке алуунун эки жолу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Эсеп жүргүзүлүүчү аймактын өлчөмү 10 км × 10 км, ошондуктан анын жалпы аянты:
+
+$$A = 100\ \text{км}^2.$$
+
+Биз тандоонун эки схемасын салыштырабыз:
+
+- ар биринин радиусу 0,75 км болгон тогуз тегерек аянтча;
+- туурасы 1 км жана узундугу 10 км болгон үч тилкелүү трансекта.
+
+Биз ар бир изилденген аянтчанын ичинде жайгашкан ар бир арча дарагын эсептейбиз.
+
+## Тегерек аянтчалар боюнча эсеп
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандоонун кыскача сүрөттөлүшү:
+
+- аянтчалардын саны: 9
+- ар бир аянтчанын радиусу: $r$ = 0,75 км
+- табылган арча дарактарынын саны: $n$ = 20
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.15cm, yshift=-1.75cm] at (current page){
+\includegraphics[height=2.35in]{../../figures/region-with-plots-with-samplesize}};
+\end{tikzpicture}
+
+## Тегерек аянтчалар боюнча эсеп
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тогуз тегерек аянтча камтыган жалпы аянт
+
+$$a = 9\pi r^2 = 9\pi(0.75)^2 \approx 15.90\ \text{км}^2.$$
+
+Эсеп жүргүзүлүүчү аймактын камтылган үлүшү:
+
+$$p_c = \frac{a}{A} = \frac{15.90}{100} \approx 0.159.$$
+
+Эгер аянтчалардагы дарактардын тыгыздыгы бүт аймактагы тыгыздыкты чагылдырат деп кабыл алсак:
+
+$$\hat{N} = \frac{n}{p_c} = \frac{20}{0.159} \approx \alert{126\ \text{арча дарагы}}.$$
+
+## Тилкелүү трансекталар боюнча эсеп
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандоонун кыскача сүрөттөлүшү:
+
+- тилкелердин саны: 3
+- ар бир тилкенин өлчөмү: 1 км × 10 км
+- аныкталган арча дарактарынын саны: $n$ = 17 + 16 + 10 = 43
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=3.15cm, yshift=-1.75cm] at (current page){
+\includegraphics[height=2.35in]{../../figures/region-with-strips-with-samplesize}};
+\end{tikzpicture}
+
+## Тилкелүү трансекталарда эсепке алуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Үч тилке менен камтылган жалпы аянт
+
+$$a = 3(1 \times 10) = 30\ \text{км}^2.$$
+
+Эсеп жүргүзүлүүчү аймактын камтылган үлүшү:
+
+$$p_c = \frac{a}{A} = \frac{30}{100} = 0.30.$$
+
+Эгер тилкелердеги дарактардын тыгыздыгы бүт аймактагы тыгыздыкты чагылдырат деп кабыл алсак:
+
+$$\hat{N} = \frac{n}{p_c} = \frac{43}{0.30} \approx \alert{143\ \text{арча дарагы}}.$$
+
+## Арча дарактары канча? Натыйжаларды салыштыруу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Моделделген эсеп жүргүзүлүүчү аймакта 125 арча дарагы бар.
+
+| Эсеп жүргүзүү ыкмасы | Изилденген аянт | Эсептелген дарактар | Жалпы санга берилген баа |
+| :-- | --: | --: | --: |
+| Тегерек аянтчалар | 15.90 км² | 20 | $\hat N\approx126$ |
+| Тилкелүү трансекталар | 30.00 км² | 43 | $\hat N\approx143$ |
+
+Эки тандалма бир эле популяцияны изилдегенине карабастан, ар башка бааларды берет. Репрезентативдүү тандалма чыныгы санга жакын баа бериши мүмкүн. Камтуу аянты чоң болгон күндө да, ал белгилүү бир изилдөөдө чыныгы санга эң жакын баа сөзсүз алынат дегенди билдирбейт.
+
+## Биз кандай божомолдорду кабыл алдык?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Ар кандай баа ишенимдүү болушу үчүн төмөнкү шарттар аткарылышы керек:
+
+1. Аянтчалар же тилкелер изилденген бөлүктөгү дарактардын тыгыздыгы бүтүндөй эсеп жүргүзүлүүчү аймактагы тыгыздыкты чагылдыра тургандай жайгаштырылышы керек.
+2. Изилденген аянттын ичиндеги ар бир арча дарагы табылып, бир гана жолу эсептелиши керек.
+3. Изилденген аянтчалар бири-бирин каптабашы керек.
+4. Ар бир аянтчанын аянты жана эсеп жүргүзүлүүчү аймактын жалпы аянты белгилүү болушу керек.
+
+бирок бул баалоочу функция канчалык жакшы?
+
+Эгер дарактар күчтүү топтолуп өссө же эсеп жүргүзүүдө тик жана жетүүгө кыйын жерлер айланып өтүлсө, $\hat N$ баасы менен эмне болушу мүмкүн?
+
+# Бааны эмне «жакшы» кылат?
+
+## Бул баа жакшыбы?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функциянын сапаты орточо эссп менен бааланат. Эми изилдөөнү кайра-кайра
+
+жүргүзө алабыз деп элестетели; ар бир жолу алынган бааны жазып турабыз.
+
+## Бул баа жакшыбы?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r, echo=FALSE, results='hide', message=FALSE, error=FALSE}
+set.seed(2510)
+nsamp <- rbinom(100000, 125, 0.159)
+Nhat <- nsamp/0.159
+Ndens <- density(Nhat,bw=8)
+
+pdf(file=NULL,width = 5.5, height = 4)
+par(oma=c(0,0,0,0),mar=c(4,6,1,1))
+hist(Nhat, probability = TRUE, col=adjustcolor(grn,0.2), breaks = seq(-0.5,125.5,1)/0.159,
+     xlim=c(25,250), main="", las=1, ylab="",ylim=c(0,0.025), 
+     xlab="Estimated abundance")
+mtext(text = "Probability density", side = 2,line = 4.5)
+lines(Ndens,lwd=3, col=bl)
+box(bty="o")
+dev.off()
+
+# Illustrate bias by adding 25 trees to the same survey estimator.
+Ndens <- density(Nhat + 25,bw=8)
+sampling_mean <- mean(Nhat) + 25
+
+pdf(file=NULL,width = 5.5, height = 4)
+par(oma=c(0,0,0,0),mar=c(4,6,1,1))
+plot(Ndens,lwd=3, col=bl,xlim=c(25,250), main="", las=1, ylab="", 
+     xlab="Estimated abundance", ylim=c(0,0.018))
+polygon(x = c(Ndens$x,rev(Ndens$x)), y = c(Ndens$y,rep(0,length(Ndens$y))),
+        border = bl,col = adjustcolor(col = bl,alpha.f = 0.1))
+mtext(text = "Probability density", side = 2,line = 4.5)
+arrows(x0 = sampling_mean,y0 = 0,
+       x1 = sampling_mean,y1 = approx(Ndens$x, Ndens$y, sampling_mean)$y,
+       length = 0, lwd=2)
+arrows(x0 = 125,y0 = 0,
+       x1 = 125,y1 = Ndens$y[which.min(abs(125-Ndens$x))],
+       length = 0, lwd=2, lty=2)
+arrows(x0 = sampling_mean, y0 = 0.008, x1 = 125, y1 = 0.008,
+       code = 3, length = 0.1, lwd=2, col=rd)
+arrows(x0 = 65, y0 = 0.002,
+       x1 = 235, y1 = 0.002,
+       code = 3, length = 0.1, lwd=2, col=rd)
+text(x = 105, y = 0.008, labels = "Bias", cex=1.2, col=rd)
+text(x = 95, y = 0.003, labels = "Variance", cex=1.2, col=rd)
+legend("topleft", bty = "n", lty=c(1,2), lwd=2, legend = c("Mean of sampling distribution", "Truth"),cex = 1)
+box(bty="o")
+dev.off()
+```
+
+Баалоочу функциянын сапаты орточо эсеп менен бааланат. Эми изилдөөнү кайра-кайра жүргүзө алабыз деп элестетели; ар бир жолу алынган бааны жазып турабыз.
+
+- Эгер 10 000 жолу кайталасак, гистограмма алмакпыз.
+- Эгер кайталануулардын саны чексиз көп болсо, үзгүлтүксүз сызык алмакпыз.
+- Бул тандалма бөлүштүрүү деп аталат.
+- Aл изилдөөнү дагы бир жолу жүргүзсөк, эмне күтө аларыбызды сүрөттөйт.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2.2cm] at (current page){
+\includegraphics[height=1.75in]{../../figures/sampdist-hist}};
+\end{tikzpicture}
+
+## Бул баа жакшыбы?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функциянын сапаты орточо эсеп менен бааланат. Эми изилдөөнү кайра-кайра жүргүзө алабыз деп элестетели; ар бир жолу алынган бааны жазып турабыз.
+
+- Aлбетте, муну чыныгы шартта аткара албайбыз. Бирок бул түшүнүктү концептуалдык жактан түшүнүүгө жардам берет.
+- Тандалма бөлүштүрүүнү кантип алууну кийинки лекцияда көрөбүз.
+- Aзырынча изилдөөнү көп жолу кайталай алабыз деп кабыл алабыз.
+- Ошондой эле чыныгы сан $N$ бизге белгилүү деп кабыл алабыз.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2.2cm] at (current page){
+\includegraphics[height=1.75in]{../../figures/sampdist-hist}};
+\end{tikzpicture}
+
+## Бул баа жакшыбы?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Баалоочу функциянын касиеттери тандалма бөлүштүрүүдөн келип чыгат.
+
+- Тандалма бөлүштүрүү жана чыныгы мааниси $N$ белгилүү деп коёлу.
+- Бизди эки негизги касиет кызыктырат:
+    - Четтөө;
+    - Дисперсия (uaÉÉancc).
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2.2cm] at (current page){
+\includegraphics[height=1.75in]{../../figures/sampdist-dens-annotated}};
+\end{tikzpicture}
+
+## Баалоочу функциянын касиеттери: четтөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r, echo=FALSE, results='hide', message=FALSE, error=FALSE}
+set.seed(2510)
+xy_bias_lowvar <- cbind(rnorm(15,-1.5,0.25),
+                        rnorm(15,-1.5,0.25))
+xy_nobias_lowvar <- cbind(rnorm(15,0,0.25),
+                          rnorm(15,0,0.25))
+xy_bias_hivar <- cbind(rnorm(15,-1.5,0.75),
+                       rnorm(15,-1.5,0.75))
+xy_nobias_hivar <- cbind(rnorm(15,0,0.75),
+                         rnorm(15,0,0.75))
+
+
+pdf(file=NULL,width = 8, height = 4)
+par(mfrow=c(1,2),oma=c(0,0,0,0),mar=c(1,1,3,1))
+plot(0,0,xlim=c(-4,4),ylim=c(-4,4), main = "Low bias",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_nobias_lowvar, col=rd, cex=1.2, pch=16)
+
+plot(0,0,xlim=c(-4,4),ylim=c(-4,4), main="High bias",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_bias_lowvar, col=rd, cex=1.2, pch=16)
+dev.off()
+
+pdf(file=NULL,width = 8, height = 4)
+par(mfrow=c(1,2),oma=c(0,0,0,0),mar=c(1,1,3,1))
+plot(0,0,xlim=c(-4,4),ylim=c(-4,4),main="Low variance",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_nobias_lowvar, col=rd, cex=1.2, pch=16)
+
+plot(0,0,xlim=c(-4,4),ylim=c(-4,4),main="High variance",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_nobias_hivar, col=rd, cex=1.2, pch=16)
+dev.off()
+
+pdf(file=NULL,width = 8, height = 4)
+par(mfrow=c(1,2),oma=c(0,0,0,0),mar=c(1,1,3,1))
+plot(0,0,xlim=c(-4,4),ylim=c(-4,4),main="High precision",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_nobias_lowvar, col=rd, cex=1.2, pch=16)
+
+plot(0,0,xlim=c(-4,4),ylim=c(-4,4),main="Low precision",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_nobias_hivar, col=rd, cex=1.2, pch=16)
+dev.off()
+
+pdf(file=NULL,width = 8, height = 8)
+par(mfrow=c(2,2),oma=c(0,3.5,1.5,0),mar=c(0,0,0,0))
+plot(0,0,xlim=c(-3.6,3.6),ylim=c(-4,4), main = "",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_nobias_lowvar, col=rd, cex=1.2, pch=16)
+mtext(text = "Low bias", side = 3,line = 0,cex = 1.5, font = 2)
+mtext(text = "High precision", side = 2,line = 2,cex = 1.5, font = 2)
+mtext(text = "(Low variance)", side = 2,line = 0,cex = 1.5, font = 2)
+
+plot(0,0,xlim=c(-3.6,3.6),ylim=c(-4,4), main="",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_bias_lowvar, col=rd, cex=1.2, pch=16)
+mtext(text = "High bias", side = 3,line = 0, cex=1.5, font=2)
+
+
+plot(0,0,xlim=c(-3.6,3.6),ylim=c(-4,4),main="",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_nobias_hivar, col=rd, cex=1.2, pch=16)
+mtext(text = "Low precision", side = 2,line = 2,cex = 1.5, font = 2)
+mtext(text = "(High varianc)", side = 2,line = 0,cex = 1.5, font = 2)
+
+plot(0,0,xlim=c(-3.6,3.6),ylim=c(-4,4),main="",
+     bty="n", xlab="",ylab="", type="n",
+     xaxt="n",yaxt="n")
+draw.circle(x = 0,y = 0,radius = 3.5)
+draw.circle(x = 0,y = 0,radius = 2.5, col = adjustcolor(grn,0.2))
+draw.circle(x = 0,y = 0,radius = 1.5, col="white")
+draw.circle(x = 0,y = 0,radius = 0.5, col = adjustcolor(grn,0.2))
+points(xy_bias_hivar, col=rd, cex=1.5, pch=16)
+dev.off()
+
+pdf(file=NULL,width = 8, height = 8)
+par(mfrow=c(2,2),oma=c(0,3.5,1.5,0),mar=c(4,2,2,2))
+plot(seq(5,245,2),dnorm(seq(5,245,2),125,10), main = "",
+     bty="n", xlab="",ylab="", type="l",ylim=c(0.0025,max(dnorm(seq(5,245,2),125,10))+0.015),
+     xaxt="n",yaxt="n", lwd=3, col=bl)
+axis(1,at = c(-1000,1000),line = 1)
+arrows(x0 = 125, y0 = 0, x1 = 125, 
+       y1 = dnorm(seq(5,245,2),125,10)[which.min(abs(seq(5,245,2)-125))],
+       length = 0,lwd=3, col=rd)
+arrows(x0 = 125, y0 = 0, x1 = 125, 
+       y1 = max(dnorm(seq(5,245,2),125,10)),
+       length = 0,lwd=3, col=bl)
+mtext(text = "Low bias", side = 3,line = 0,cex = 1.5, font = 2)
+mtext(text = "High precision", side = 2,line = 2,cex = 1.5, font = 2)
+mtext(text = "(Low variance)", side = 2,line = 0,cex = 1.5, font = 2)
+mtext(text = "True N", side = 1,line = 1.5,cex = 1, font = 1, col=rd, at = 125)
+
+plot(seq(5,245,2),dnorm(seq(5,245,2),165,10), main = "",
+     bty="n", xlab="",ylab="", type="l",ylim=c(0.0025,max(dnorm(seq(5,245,2),165,10))+0.015),
+     xaxt="n",yaxt="n", lwd=3, col=bl)
+axis(1,at = c(-1000,1000),line = 1)
+arrows(x0 = 125, y0 = 0, x1 = 125, 
+       y1 = dnorm(seq(5,245,2),125,10)[which.min(abs(seq(5,245,2)-125))],
+       length = 0,lwd=3, col=rd)
+arrows(x0 = 165, y0 = 0, x1 = 165, 
+       y1 = max(dnorm(seq(5,245,2),165,10)),
+       length = 0,lwd=3, col=bl)
+mtext(text = "High bias", side = 3,line = 0, cex=1.5, font=2)
+mtext(text = "True N", side = 1,line = 1.5,cex = 1, font = 1, col=rd, at = 125)
+
+
+plot(seq(5,245,2),dnorm(seq(5,245,2),125,30), main = "",
+     bty="n", xlab="",ylab="", type="l",ylim=c(0.001,max(dnorm(seq(5,245,2),125,30))+0.015),
+     xaxt="n",yaxt="n", lwd=3, col=bl)
+axis(1,at = c(-1000,1000),line = 1)
+arrows(x0 = 125, y0 = 0, x1 = 125, 
+       y1 = dnorm(seq(5,245,2),125,30)[which.min(abs(seq(5,245,2)-125))],
+       length = 0,lwd=3, col=rd)
+arrows(x0 = 125, y0 = 0, x1 = 125, 
+       y1 = max(dnorm(seq(5,245,2),125,30)),
+       length = 0,lwd=3, col=bl)
+mtext(text = "Low precision", side = 2,line = 2,cex = 1.5, font = 2)
+mtext(text = "(High varianc)", side = 2,line = 0,cex = 1.5, font = 2)
+mtext(text = "True N", side = 1,line = 1.5,cex = 1, font = 1, col=rd, at = 125)
+
+plot(seq(5,245,2),dnorm(seq(5,245,2),165,30), main = "",
+     bty="n", xlab="",ylab="", type="l",ylim=c(0.001,max(dnorm(seq(5,245,2),165,30))+0.015),
+     xaxt="n",yaxt="n", lwd=3, col=bl)
+axis(1,at = c(-1000,1000),line = 1)
+arrows(x0 = 125, y0 = 0, x1 = 125, 
+       y1 = dnorm(seq(5,245,2),125,30)[which.min(abs(seq(5,245,2)-125))],
+       length = 0,lwd=3, col=rd)
+arrows(x0 = 165, y0 = 0, x1 = 165, 
+       y1 = max(dnorm(seq(5,245,2),165,30)),
+       length = 0,lwd=3, col=bl)
+mtext(text = "True N", side = 1,line = 1.5,cex = 1, font = 1, col=rd, at = 125)
+dev.off()
+```
+
+- Баалар орточо эсеп менен чыныгы мааниге канчалык жакын болот?
+- бул четтөө деп аталат
+- Четтөө нөлгө барабар болушун каалайбыз, башкача айтканда баалоочу функция четтөөсүз болушу керек.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2cm] at (current page){
+\fbox{\includegraphics[height=1.6in]{../../figures/target-bias}}};
+\end{tikzpicture}
+
+$$\text{Четтөө}\big(\hat{N}\big)=\mathbb{E}\big(\hat{N}\big) - N$$
+
+## Баалоочу функциянын касиеттери: дисперсия жана тактык
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Aр башка изилдөөлөрдө алынган баалар бири-биринен канчалык айырмаланат?
+- Бул дисперсия деп аталат.
+- Биз дисперсия төмөн болушун каалайбыз.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2cm] at (current page){
+\fbox{\includegraphics[height=1.6in]{../../figures/target-var}}};
+\end{tikzpicture}
+
+$$\text{Var}\big(\hat{N}\big)$$
+
+## Баалоочу функциянын касиеттери: дисперсия жана тактык
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Муну башкача тактык аркылуу да түшүндүрүүгө болот. Биз тактык жогору болушун каалайбыз.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2cm] at (current page){
+\fbox{\includegraphics[height=1.6in]{../../figures/target-prec}}};
+\end{tikzpicture}
+
+$$\text{Тактык}\big(\hat{N}\big)=\frac{1}{\text{Var}\big(\hat{N}\big)}$$
+
+## Баалоочу функциянын касиеттери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-0.8cm] at (current page){
+\fbox{\includegraphics[height=2.5in]{../../figures/target-quad}}};
+\node[xshift=0cm, yshift=3.0cm] at (current page){\Large{\textbf{Четтөө}}};
+\node[xshift=-4.4cm, yshift=-0.8cm] at (current page){\Large{\textbf{Тактык}}};
+\end{tikzpicture}
+
+## Баалоочу функциянын касиеттери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-0.8cm] at (current page){
+\fbox{\includegraphics[height=2.5in]{../../figures/dens-quad}}};
+\node[xshift=0cm, yshift=3.0cm] at (current page){\Large{\textbf{Четтөө}}};
+\node[xshift=-4.4cm, yshift=-0.8cm] at (current page){\Large{\textbf{Тактык}}};
+\end{tikzpicture}
+
+## Баалоочу функциянын касиеттери: тең салмактуулук (компромисс)
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Идеалдуу баалоочу функция четтөөсүз жана мүмкүн болушунча эң аз дисперсиялуу болушу керек.
+
+- Четтөөнүн төмөн болгону жакшы, анткени баалар орточо эсеп менен чыныгы мааниге барабар болот.
+- Бирок дисперсия чоң болсо, бир жолку өзүнчө алынган баа чыныгы мааниден абдан алыс болуп калышы мүмкүн.
+- Төмөн дисперсия же жогорку тактык жакшы, анткени баалар өздөрүнүн орточо маанисине жакын болот.
+- Бирок четтөө чоң болсо, өзүнчө алынган баа чыныгы мааниден көбүнчө алыс болот.
+- Баалоочу функциянын четтөөсү менен дисперсиясынын ортосунда көп учурда тең салмактуулук болот:
+    - Четтөөнүн төмөндүгү көбүнчө баалардын чоңураак өзгөрмөлүүлүгү, башкача айтканда чоң дисперсия менен коштолот;
+    - дисперсияны өтө катуу азайтуу бааларды ашыкча чектеп, четтөөнү көбөйтүшү мүмкүн;
+    - ошондуктан бул эки негизги касиеттин ортосунда туура тең салмак табуу керек.
+
+## Баалоочу функциянын касиети: ырааттуулук
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r, echo=FALSE, results='hide', message=FALSE, error=FALSE}
+set.seed(123)
+pdf(file=NULL,width = 3, height = 5)
+par(oma=c(0,0,0,0),mar=c(3,3,1,1),mfrow=c(3,1))
+consistencyLow <- rbinom(100000, 125, 0.2)/0.2 
+consistencyMed <- rbinom(100000, 125, 0.5)/0.5 
+consistencyHigh <- rbinom(100000, 125, 0.7)/0.7 
+maxy <- 0.065
+hist(consistencyHigh, probability = TRUE, col=adjustcolor(bl,0.4),
+     breaks = seq(-0.5,125.5,1)/0.7,
+     xlim=c(50,200), ylim = c(0,maxy), axes = FALSE, border = FALSE,
+     main="", las=1, ylab="",xlab="Estimated abundance")
+abline(v=125, lwd=3, col=rd)
+abline(v=mean(consistencyHigh), lwd=2, col=bl)
+axis(1,at=seq(50,200,25),labels = NA)
+axis(2,at=maxy/2,labels = expression("p"[c]*" = 0.7"), cex.axis=1.5, las=2, 
+     tick = FALSE, line = -3)
+
+hist(consistencyMed, probability = TRUE, col=adjustcolor(bl,0.4),
+     breaks = seq(-0.5,125.5,1)/0.5,
+     xlim=c(50,200), ylim = c(0,maxy), axes = FALSE, border = FALSE,
+     main="", las=1, ylab="",xlab="Estimated abundance")
+abline(v=125, lwd=3, col=rd)
+abline(v=mean(consistencyMed), lwd=2, col=bl)
+axis(1,at=seq(50,200,25),labels = NA)
+axis(2,at=maxy/2,labels = expression("p"[c]*" = 0.5"), cex.axis=1.5, las=2,
+     tick = FALSE, line = -3)
+
+hist(consistencyLow, probability = TRUE, col=adjustcolor(bl,0.4),
+     breaks = seq(-0.5,125.5,1)/0.2,
+     xlim=c(50,200), ylim = c(0,maxy), axes = FALSE, border = FALSE,
+     main="", las=1, ylab="",xlab="Estimated abundance")
+abline(v=125, lwd=3, col=rd)
+abline(v=mean(consistencyLow), lwd=2, col=bl)
+axis(1,at=seq(50,200,25))
+axis(2,at=maxy/2,labels = expression("p"[c]*" = 0.2"), cex.axis=1.5, las=2, 
+     tick = FALSE, line = -3)
+dev.off()
+```
+
+Баалоочу функциянын ырааттуулугу - баалуу касиет. Маалымат көбөйгөн сайын тандалма бөлүштүрүү чыныгы мааниге карай улам тарыйт.
+
+- Бул четтөөгө да, тактыкка да тиешелүү.
+- Тандалманын көлөмү көбөйгөн сайын:
+    - дисперсия азаят;
+    - тандалма бөлүштүрүү чыныгы маанинин айланасында тарыйт;
+    - ар бир өзүнчө баадагы айырма азыраак болушу мүмкүн, бирок бөлүштүрүүнүн орточо четтөөсү өзгөрбөйт.
+- Баалоочу функция:
+    - четтөө гана азайса, так эмсс болушу мүмкүн;
+    - дисперсия гана азайса, чындыкка туура келбеген болушу мүмкүн.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=4cm, yshift=-1.0cm] at (current page){
+\includegraphics[height=2.5in]{../../figures/consistency}};
+\end{tikzpicture}
+
+# Мисал 3: Тандалманын камтуу үлүшү
+
+## Камтууну көбөйтүү бааны жакшыртабы?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандоо боюнча суроо: тегерек аянтчалардын саны көбөйгөндө баалоонун дисперсиясы кандай өзгөрөт? Бизде 500 арча дарагы бир калыпта таралган чоңураак эсеп жүргүзүү аймагы бар:
+
+- аймак: 20 км × 20 км, демек $A$ = 400 км² ;
+- аянтчанын радиусу: $r$ = 1 км;
+- тандоо аракетинин көлөмү: бири-бирин каптабаган 9, 16 же 25 аянтча;
+- ар бир кайталоодо ошол эле популяция ушул үч схеманын ар бири менен изилденет.
+
+## Аянтчалардын санын көбөйтүү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Боз дарактар аянтчалардын сыртында, көк дарактар болсо тандалмага кирген.
+
+\begin{center}
+\includegraphics[width=0.98\textwidth]{../../figures/juniper/coverage-designs-fixedpop.pdf}
+\end{center}
+
+## Аянтчалардын санын көбөйтүү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Aянтчалардын саны көбөйгөн сайын изилденген аянт жана салыштырмалуу камтуу өсөт:
+
+| Аянтчалардын саны | Текшерилген аянт, $a$ | Камтуу, $p_c=a/A$ |
+| --: | --: | --: |
+| 9 | $9\pi(1)^2=28.27$ км² | 0.071 |
+| 16 | $16\pi(1)^2=50.27$ км² | 0.126 |
+| 25 | $25\pi(1)^2=78.54$ км² | 0.196 |
+
+Aр бир изилдөө үчүн жалпы сан төмөнкү формула менен бааланат:
+
+$$\hat N=\frac{n}{p_c}.$$
+
+## Камтууну көбөйтүү баалоонун дисперсиясын азайтат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Популяция туруктуу бойдон калат, ал эми системалуу торчонун баштапкы жери өзгөртүлөт. Кызыл сызык чыныгы санды көрсөтөт: $N$ = 500.
+
+\begin{center}
+\includegraphics[width=0.98\textwidth]{../../figures/juniper/coverage-histograms-fixedpop.pdf}
+\end{center}
+
+## Камтууну көбөйтүү баалоонун дисперсиясын азайтат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+2 000 кайталанган изилдөөнүн жыйынтыгы
+
+```{r coverage-table, echo=FALSE, results='asis'}
+knitr::kable(effort_summary, digits = c(NA, 1, 0),
+             col.names = c("Тандама аракетинин көлөмү", "Орточо баа", "Дисперсия"))
+```
+
+- Үч баалоочу функция тең чыныгы санга жакын борборлошкон.
+- Aр бир изилдөөдө аянтчалардын саны көбөйгөн сайын көбүрөөк дарак саналат.
+- Тандалма бөлүштүрүү тарыйт: камтууну көбөйтүү диспсрсияны азайтат.
+
+# Мисал 4: Тыгыздыктын мейкиндик өзгөрүлмөлүүлүгү
+
+## Тыгыздык аймак боюнча өзгөргөндө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Aрчанын тыгыздыгы деңиз деңгээлинен бийиктикке, тоонун бетинин тиктигине, топуракка же адамдын таасирине жараша өзгөрүшү мүмкүн.
+
+Бул жерде тыгыздык батыштан чыгышка карай көбөйөт:
+
+Туруктуу популяцияда 500 дарак бар, бирок алардын кыйла көбү аймактын чыгыш бөлүгүндө кездешет.
+
+$$\lambda(x) \propto x^2.$$
+
+## Тандоонун төрт схсмасы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Биз тогуз бири-бирин каптабаган тегерек аянтчаны салыштырабыз. Aлар төмөнкүдөй жайгаштырылган:
+
+1. Бүт аймак боюнча 3 × 3 торчо катары системалуу жайгаштырылган.
+2. Aр бир изилдөө үчүн жаңы жайгашуулар менен кокустук жайгаштырылган.
+3. Стратификацияланган кокустук тандоо: батышта төрт, чыгышта беш аянтча.
+4. Тандалма жайгаштыруу: жогорку тыгыздыктагы чыгыш бөлүктө 3 × 3 торчо катары жайгаштыруу.
+
+\begin{center}
+\includegraphics[width=0.98\textwidth]{../../figures/juniper/gradient-designs-fixedpop.pdf}
+\end{center}
+
+Бардык схемалар бирдей аракет көлөмүн жана бир эле баалоочу функцияны колдонот: $\hat N=n/p_c$. Стратификацияланган тандоодо $\hat N=n/p_c$ ар бир страта үчүн эсептелет, андан соң жыйынтыктар кошулат.
+
+## Системалуу тандоо бүт аймак үчүн репрезентативдүү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Популяция туруктуу бойдон калат, ал эми изилдөө аянтчаларынын жайгашуусу өзгөртүлөт. Кызыл сызык чыныгы санды көрсөтөт: $N$ = 500.
+
+\begin{center}
+\includegraphics[width=0.98\textwidth]{../../figures/juniper/gradient-histograms-fixedpop.pdf}
+\end{center}
+
+## Системалуу тандоо бүт аймак үчүн репрезентативдүү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+2 000 кайталанган изилдөөнүн жыйынтыгы
+
+```{r gradient-table, echo=FALSE, results='asis'}
+knitr::kable(gradient_summary, digits = c(NA, 1, 0),
+             col.names = c("Тандоо схемасы", "Орточо баа", "Дисперсия"))
+```
+
+- Системалуу жайгашкан аянтчалар аракетти тыгыздык градиенти боюнча таратып берет.
+- Кокустук аянтчалар төмөн же жогорку тыгыздыктагы бөлүктөрдө топтолуп калышы мүмкүн.
+- Стратификация батыш жана чыгыш бөлүктөрүн тең камтыйт; алардын эсептери өзүнчө салмакталат.
+- Чыгышка четтеген аянтчалар жогорку тыгыздыктагы жерлерге туруктуу түшүп, жалпы санды ашыкча баалайт.
+
+# Мисал 5: Топ-топ болуп өскөн арча дарактары
+
+## Арча дарактары топ-топ болуп өскөндө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Aрча ылайыктуу микрожашоо чөйрөлөрү бирдей таралбагандыктан жана уруктардын таралышы кыска аралыктар менен чектелгендиктен, өзүнчө топтордо өсүшү мүмкүн.
+
+Бул жерде топтолуу ушунчалык күчтүү болгондуктан, аянтчага көп дарак түшүшү же, тескерисинче, аянтча топтордун ортосуна түшүп, бир да дараксыз калышы мүмкүн.
+
+Биз ошол эле төрт схеманы салыштырабыз, анын ичинде батыштагы төрт жана чыгыштагы беш кокустук аянтча бар. Стратификация үчүн жалпы сан эки жарым аймак боюнча алынган бааларды кошуу менен кайрадан эсептелет.
+
+\begin{center}
+\includegraphics[width=0.98\textwidth]{../../figures/juniper/cluster-designs-fixedpop.pdf}
+\end{center}
+
+## Арча дарактары топ-топ болуп өскөндө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Популяция туруктуу бойдон калат, ал эми изилдөө аянтчаларынын жайгашуусу өзгөрөт. Кызыл сызык чыныгы санды көрсөтөт: $N$ = 500.
+
+\begin{center}
+\includegraphics[width=0.98\textwidth]{../../figures/juniper/cluster-histograms-fixedpop.pdf}
+\end{center}
+
+## Топтолуу белгисиздикти көбөйтөт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+2 000 кайталанган изилдөөнүн жыйынтыгы
+
+```{r cluster-table, echo=FALSE, results='asis'}
+knitr::kable(cluster_summary, digits = c(NA, 1, 0),
+             col.names = c("Тандоо схемасы", "Орточо баа", "Дисперсия"))
+```
+
+- Топтолуу төрт схеманын тең эсебинде чоң өзгөрмөлүүлүккө алып келиши мүмкүн.
+- Системалуу жайгашкан аянтчалар аракетти таратып берет, ал эми стратификация аймактын эки жарымын тең камтыйт.
+- Тандалма жайгаштыруу репрезентативдүү эмес жана жалпы санды каалаган тарапка четтеши мүмкүн.
+
+# Топтолуу белгисиздикти жогорулатат 2 000 кайталанган изилдөөнүн жыйынтыгы
+
+## Санак маалыматтары үчүн
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалма бөлүштүрүүнү билүү баалоочу функциянын сапатын аныктоодо маанилүү. Бирок изилдөөнү көп жолу кайталай албайбыз. Aнда аны кантип табабыз?
+
+- Маалыматтар кандай жол менен алынганын сүрөттөгөн ыктымалдык модели керек.
+- Бул модель маалыматтардын кантип пайда болгондугу жөнүндө биздин божомолдорду чагылдырат.
+- Aл чыныгы санды эсептөө маалыматтары менен байланыштырат.
+- Aндан кийин баалоочу функциянын сапатын аныктоого мүмкүндүк берет.
+- Ыктымалдык моделин баалоочу функцияларды түзүү үчүн да колдонууга болот.
+
+## Санак маалыматтары үчүн биномиалдык модель
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r, echo = TRUE}
+n <- 10; N <- 20; p <- 0.3 
+dbinom(n, N, p)
+```
+
+Биномиалдык модель $N$ көз карандысыз сыноо бар деп болжойт жана ар бир сыноодо ийгилик болушунун ыктымалдыгы $p$ болот. Биздин мисалда «ийгилик» — особду табуу, анын ыктымалдыгы $p_c$ га барабар. $n\sim\text{Бином}(N,p_c)$
+
+- $f(n)$ маанисин R программасында оңой эсептөөгө болот n <- 10; N <- 20; p <- 0.3 dbinom(n, N, p)
+
+<!---
+\let\thefootnote\relax\footnotetext{this is standard and can be looked up on, eg, \href{https://en.wikipedia.org/wiki/Binomial_distribution}{wikipedia}}
+--->
+
+$$f(n)=\binom{N}{n}p_c^n(1-p_c)^{N-n}$$
+
+## Санак маалыматтары үчүн биномиалдык модель
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Биномиалдык моделдин касиеттери:
+    - математикалык күтүм: $\mathbb E(n)=Np_c$
+    - дисперсия: $\mathrm{Var}(n)=Np_c(1-p_c)$
+    - мындан $\hat N$ баалоочу функциясы четтөсүз экенин жана анын дисперсиясын
+    - эсептөөгө болорун чыгарууга болот.
+
+
+
+## Максималдуу ыктымалдуулук боюнча баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Максималдуу ыктымалдуулук боюнча баалоо ыкмасын ыктымалдуулук функциясы жазыла алган бардык моделдер үчүн колдонууга болот.
+
+- $\theta$ — бизди кызыктырган параметр же параметрлер.
+- $L$($\theta$) — ыктымалдуулук функциясы:
+    - ал $\theta$ параметринин же параметрлеринин функциясы;
+    - белгилүү бир $\theta$ маанисинде байкалган маалыматтардын ыктымалдыгы;
+    - мисалы, $N$ = 100 болгондо арча дарактарынын 20сын табуу ыктымалдыгы.
+
+## Арчанын чекиттик трансекталары боюнча биномиалдык мисал
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тогуз тегерек аянтча жана алынган маалыматтар:
+
+- табылган арча дарактарынын саны: $n$ = 20;
+- аймактын камтылган үлүшү: $p_c$ = 15,90/100 ≈ 0,159;
+- жыйынтык чыгаруунун максаты: чыныгы санды $N$ баалоо.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.8cm] at (current page){
+\includegraphics[height=1.8in]{../../figures/region-with-plots-with-samplesize}};
+\end{tikzpicture}
+
+## Арчанын чекиттик трансекталары боюнча биномиалдык мисал
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тогуз тегерек аянтча жана алынган маалыматтар:
+
+- табылган арча дарактарынын саны: $n$ = 20;
+- аймактын камтылган үлүшү: $p_c$ = 15,90/100 ≈ 0,159;
+- жыйынтык чыгаруунун максаты: чыныгы санды $N$ баалоо.
+
+Биномиалдык моделди кабыл алып, ар бир мүмкүн болгон $N$ мааниси үчүн 20 даракты байкоо ыктымалдыгын эсептөө үчүн ыктымалдуулук функциясын колдонобуз:
+
+$${\mathcal{L}}(N)= \binom Nn p_c^n(1-p_c)^{(N-n)}$$
+
+## Арчанын чекиттик трансекталары боюнча биномиалдык мисал
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тогуз тегерек аянтча жана алынган маалыматтар:
+
+- табылган арча дарактарынын саны: $n$ = 20;
+- аймактын камтылган үлүшү: $p_c$ = 15,90/100 ≈ 0,159;
+- жыйынтык чыгаруунун максаты: чыныгы санды $N$ баалоо.
+
+Биномиалдык моделди кабыл алып, ар бир мүмкүн болгон $N$ мааниси үчүн 20 даракты байкоо ыктымалдыгын эсептөө үчүн ыктымалдуулук функциясын колдонобуз:
+
+$${\mathcal{L}}(N)= \binom {N}{\hig{20}} (\hir{0.159})^{\hig{20}}(1-\hir{0.159})^{N-\hig{20}}$$
+
+## Арчанын чекиттик трансекталары боюнча биномиалдык мисал
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тогуз тегерек аянтча жана алынган маалыматтар:
+
+- табылган арча дарактарынын саны: $n$ = 20;
+- аймактын камтылган үлүшү: $p_c$ = 15,90/100 ≈ 0,159;
+- жыйынтык чыгаруунун максаты: чыныгы санды $N$ баалоо.
+
+Биномиалдык моделди кабыл алып, ар бир мүмкүн болгон $N$ мааниси үчүн 20 даракты байкоо ыктымалдыгын эсептөө үчүн ыктымалдуулук функциясын колдонобуз:
+
+- $N$ — жалгыз белгисиз чоңдук.
+- Бул функцияны максималдуу ыктымалдуулук боюнча бааны табуу үчүн колдонууга болот.
+
+$${\mathcal{L}}(N)= \binom {N}{\hig{20}} (\hir{0.159})^{\hig{20}}(1-\hir{0.159})^{N-\hig{20}}$$
+
+## Арча дарактары канча?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r, size="footnotesize"}
+n <- 20
+p <- 0.159
+
+N <- seq(20,250)
+Lik <- dbinom(n,N,p) # vectorised R function
+```
+
+- Мүмкүн болгон $N$ маанилеринин катары үчүн ыктымалдуулук функциясын эсептеңиз.
+- $n$ = 20 жана $p_c$ = 0,159 байкоосунун ыктымалдуулугу эң чоң болгон $N$ маанисин табыңыз.
+- Бул - максималдуу ыктымалдуулук боюнча баалоочу функция.
+- Муну R программасында оңой аткарууга болот.
+
+$${\mathcal{L}}(N)= \binom {N}{\hig{20}} (\hir{0.159})^{\hig{20}}(1-\hir{0.159})^{N-\hig{20}}$$
+
+## Арча дарактары канча?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r juniper-likelihood, echo=FALSE, results='hide'}
+N <- seq(20,250,1)
+Lik <- numeric(length(N))
+n <- 20
+p <- 0.159
+Lik <- dbinom(n,N,p) # vectorised R function
+likdf <- data.frame(Likelihood = Lik,
+                    Abundance = N)
+
+likplot <- ggplot(likdf, aes(Abundance, Likelihood)) +
+  geom_line() +
+  geom_segment(aes(xend=Abundance, y=0, yend=Likelihood), color="grey") +
+  geom_point(size=3, color=rd, fill=alpha(rd, 0.3), shape=21,stroke=1) +
+  labs(y = "Likelihood (L(N))", x = "Abundance (N)") +
+  theme_bw() +
+  theme(plot.margin = unit(c(1,1,1,1), "cm"),
+        axis.title.y = element_text(margin = unit(c(0, 3, 0, 0), "mm"))) +
+  transition_reveal(Abundance)
+# The static plot below is regenerated from the juniper data when rendering.
+
+likplot_static <- ggplot(likdf, aes(Abundance, Likelihood)) +
+  geom_segment(aes(xend=Abundance, y=0, yend=Likelihood),color="grey") +
+  geom_segment(aes(x=Abundance[which.max(Likelihood)],xend=Abundance[which.max(Likelihood)],
+                   y=0, yend=max(Likelihood))) +
+  geom_line() +
+  geom_point(aes(x=Abundance[which.max(Likelihood)],
+                 y=max(Likelihood)),size=2, color=rd, fill=alpha(rd, 0.3), shape=21, stroke=1) +
+  labs(y = "Likelihood (L(N))", x = "Abundance (N)") +
+  theme_bw() +
+  theme(plot.margin = unit(c(1,1,1,1), "cm"),
+        axis.title.y = element_text(margin = unit(c(0, 3, 0, 0), "mm")))
+
+```
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.5cm] at (current page){
+\includegraphics[width=0.6\textwidth]{../../figures/juniper/likelihood.png}};
+\end{tikzpicture}
+
+$${\mathcal{L}}(N)= \binom {N}{20} (0.159)^{20}(1-0.159)^{N-20}$$
+
+## Арча дарактары канча?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Максималдуу ыктымалдуулук боюнча баа — биздин байкоонун, башкача айтканда $p_c$ = 0,159 болгондо 20 дарак табуунун ыктымалдуулугу эң чоң болгон $N$ мааниси: $\hat N$ = 125.
+
+Бул баанын айланасындагы белгисиздик кандай?
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.55cm] at (current page){
+\includegraphics[height=1.75in]{../../figures/juniper/likelihood.png}};
+\end{tikzpicture}
+
+# Ишеним аралыктары (интервалдары)
+
+## Чекиттик баалардан тышкары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Биз параметрлердин чекиттик бааларын алуу үчүн максималдуу ыктымалдуулук боюнча баалоочу функцияларды карадык. Бирок чекиттик бааларды эч качан белгисиздиктин кандайдыр бир өлчөмүсүз бербөө көрсөк.
+
+- Маалыматтарды алуу процесси үчүн ыктымалдык моделин аныктоо менен тандалма бөлүштүрүүнү аныктоого керектүү бардык маалыматка ээ болобуз.
+- Көп учурда толук тандалма бөлүштүрүү менен иштөө ыңгайсыз.
+- Кеңири колдонулган ыкма — ишеним аралыгын көрсөтүү.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-2.5cm] at (current page){
+\includegraphics[height=1.0in]{../../figures/cheetah}};
+\end{tikzpicture}
+
+## Ишеним аралыгы: аныктама
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Ишеним аралыгы белгисиздикти сандык түрдө көрсөтүүнүн кеңири таралган ыкмасы.
+
+- Төмөнкү жана жогорку чектердин ($L$, $U$) баалары эсептелет.
+- Эки чек тең маалыматтардын функциясы, башкача айтканда алар кокустук чоңдуктар. Негизги ой: $\theta$ параметри үчүн $L$ жана $U$ баалоочу функцияларын төмөнкү шарт аткарылгыдай кылып тандайбыз:
+- Чыныгы $\theta$ мааниси $L$ менен $U$ ортосунда $\alpha$ үлүшүндөгү учурларда жайгашат.
+- 95% ишеним аралыгы үчүн $\alpha$ = 0,95.
+
+$$\mathbb{P}(L<\theta<U) = \alpha$$
+
+## «Орточо эсеп менен» деген түшүндүрмөнү эстеңиз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Изилдөөнү көп жолу кайталап, ар бир жолу бааны жазып алабыз деп элестетели.
+
+- Натыйжада тандалма бөлүштүрүү алынат.
+- Aл изилдөөнү кайра жүргүзсөк эмне күтүүгө болорун сүрөттөйт.
+- Ушул эле идея ишеним аралыгынын баалоочу функцияларына да колдонулат:
+    - $L$ жана $U$ да кокустук чоңдуктар;
+    - ар бир жолу бир интервал бааланат;
+    - интервалдардын бөлүштүрүүсү алынат.
+
+## Концсптуалдык түшүндүрмө: моделдөө аркылуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{r, echo=FALSE, results='hide', message=FALSE, error=FALSE}
+set.seed(12345)
+N <- 250
+p <- c(0.25,0.75)
+n <- matrix(NA,100,2)
+lwr <- matrix(NA,100,2)
+upr <- matrix(NA,100,2)
+
+n[,1] <- rbinom(100,N,p[1])
+lwr[,1] <- n[,1]/p[1] - 1.96*sqrt((n[,1]/p[1]) * ((1-p[1])/p[1]))
+upr[,1] <- n[,1]/p[1] + 1.96*sqrt((n[,1]/p[1]) * ((1-p[1])/p[1]))
+  
+n[,2] <- rbinom(100,N,p[2])
+lwr[,2] <- n[,2]/p[2] - 1.96*sqrt((n[,2]/p[2]) * ((1-p[2])/p[2]))
+upr[,2] <- n[,2]/p[2] + 1.96*sqrt((n[,2]/p[2]) * ((1-p[2])/p[2]))
+
+pdf(file=NULL,width = 8, height = 5)
+par(mfrow=c(1,2),mar=c(4,1,1,1), oma=c(0,0,0,0))
+plot(0,0,type="n", xlim=c(100,400), ylim=c(1,100), main="", 
+     xlab="Abundance", axes=FALSE)
+box(bty="o")
+axis(1)
+abline(v=250)
+segments(x0=lwr[,1],y0 = 1:100, x1 = upr[,1],y1 = 1:100, 
+         col=ifelse(upr[,1]<250 | lwr[,1]>250, rd,bl), 
+         lwd=ifelse(upr[,1]<250 | lwr[,1]>250, 2, 1))
+
+plot(0,0,type="n", xlim=c(100,400), ylim=c(1,100), main="", 
+     xlab="Abundance", axes=FALSE)
+box(bty="o")
+axis(1)
+abline(v=250)
+segments(x0=lwr[,2],y0 = 1:100, x1 = upr[,2],y1 = 1:100, 
+         col=ifelse(upr[,2]<250 | lwr[,2]>250, rd, bl), 
+         lwd=ifelse(upr[,2]<250 | lwr[,2]>250, 2, 1))
+dev.off()
+```
+
+Эки изилдөөнү ар бирин 100 жолудан кайталай алабыз деп элестетели.
+
+- Маалыматтарды алуу үчүн биномиалдык моделди кабыл алабыз:
+    - четтөөсүз баалоочу функция;
+    - тандалманын көлөмү өскөн сайын дисперсия азаят.
+- Камтуусу жана ошого жараша дисперсиясы айырмаланган эки изилдөөнү карайбыз:
+    - 1-изилдөө: $N$ = 250, $p_c$ = 0,25;
+    - 2-изилдөө: $N$ = 250, $p_c$ = 0,75.
+- Aр бир изилдөө жана ар бир кайталоо үчүн ($L$, $U$) интервалын эсептейбиз.
+
+## Ишеним аралыктары (интервалдары): моделдөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- 100 жолу алынган 95% ишеним аралыгынын бөлүштүрүүсү, башкача айтканда $\alpha$ = 0,95:
+    - булар кокустук интервалдар;
+    - алардын көбү чыныгы маанини камтыйт, ал эми айрымдары камтыбайт;
+    - бул үлүш дисперсиянын ар башка деңгээлдеринде да сакталат.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.5cm] at (current page){
+\includegraphics[height=2in]{../../figures/intervals}};
+\end{tikzpicture}
+
+## Ишеним аралыктары (интервалдары): моделдөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Жалпы учурда, эгер моделдин божомолдору аткарылса:
+
+- $x$% ишеним деңгээли менен эсептелген ишеним аралыктарынын $x$% чыныгы параметр маанисин камтыйт;
+- 95% ишеним аралыктарынын 95% чыныгы маанини камтыйт;
+- 90% ишеним аралыктарынын 90% чыныгы маанини камтыйт.
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=0cm, yshift=-1.5cm] at (current page){
+\includegraphics[height=2in]{../../figures/intervals}};
+\end{tikzpicture}
+
+## Интервалдарды кантип эсептейбиз?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалма чоң болгондо жана кадимки регулярдуулук шарттарында максималдуу ыктымалдуулук боюнча баалар болжол менен нормалдык бөлүштүрүүгө ээ:
+
+- $\mathrm{Var}(\hat N)$ дисперсиясы баанын кайталанган изилдөөлөр ортосунда канчалык өзгөрөрүн көрсөтөт.
+- Ар башка тандоо схсмалары үчүн дисперсияны ар башкача эсептөө талап кылынат: жөнөкөй кокустук, стратификацияланган кокустук жана системалуу тандоо үчүн.
+
+Практикалык сабакта биз R программасын сан боюнча бааларды жана ишеним аралыктарын эсептөө үчүн колдонобуз.
+
+$$\hat{N} \;\dot\sim\; \text{Норм}\bigl(N,\text{Var}(\hat{N})\bigr).$$
+

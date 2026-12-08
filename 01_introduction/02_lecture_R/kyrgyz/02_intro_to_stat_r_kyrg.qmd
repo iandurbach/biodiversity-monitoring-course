@@ -1,0 +1,814 @@
+---
+title: R программасында статистикалык моделдөөгө киришүү
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 1 -модуль
+mainfont: Arial
+sansfont: Arial
+monofont: Menlo
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{arydshln}
+        \usepackage{animate}
+        % Treat image width and height as bounds, preserving screenshots and plot proportions.
+        \setkeys{Gin}{keepaspectratio}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        \newcommand{\roomyitems}[1][0.65em]{\renewcommand{\tightlist}{\setlength{\itemsep}{#1}\setlength{\parskip}{0pt}}}
+        % Apply locally to slides with spare vertical space; dense figure slides stay compact.
+        \newcommand{\spacedslide}[1][0.8em]{\roomyitems[#1]\setlength{\parskip}{0.6em}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\small\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: t
+urlcolor: teal
+---
+
+
+
+```{r setup, include=FALSE}
+knitr::opts_knit$set(root.dir = normalizePath(".."))
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+  fig.align = "center", dev = "pdf", fig.crop = FALSE,
+  fig.width = 6, fig.height = 3.4, out.width = "90%",
+  out.height = "1.8in")
+chunk_hook <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(chunk = function(x, options) {
+  paste0("\n\\scriptsize\n\n", chunk_hook(x, options),
+         "\n\\small\n")
+})
+```
+
+## Алкыш жана колдонуу шарттары
+
+\small
+
+
+Сент-Эндрюс университети иштеп чыккан R Essentials жана Stats Essentials материалдарынын негизинде түзүлгөн. Түп нусканын авторлору: Tiago Marques, Theoni Photopoulou жана Lindesay Scott-Hayward. Бул курс үчүн ыңгайлаштырылган.
+
+Курс материалдары (котормолорду камтыган): келечектеги семинарлардын жана курстардын кызматкерлерине жана катышуучуларына таратылышы мүмкүн; Сент-Эндрюс университетине шилтеме берилбестен интернетте эркин жайылтылбашы, ыңгайлаштырылбашы же бөлүштүрүлбөшү керек.
+
+Бул слайддар (котормолорду камтыган): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Сент-Эндрюс университетинин жана Snow Leopard Trust уюмунун атын көрсөтүү менен келечектеги курс версияларынын бөлүгү катары эркин таратылышы же ыңгайлаштырылышы мүмкүн.
+
+
+
+
+## Окуу натыйжалары
+
+\small
+
+
+\spacedslide[0.35em]
+
+<!-- All teaching material is selected from notes/02_intro_to_stat_r_notes.qmd.
+44 slides including the title slide and acknowledgement/licence slide 2; approximately 60 minutes.
+Suggested pacing: overview/AI 4 min; R/RStudio/projects 8 min; calculations/data 10 min;
+functions/packages 8 min; data/plots 10 min; regression 18 min; summary/exercise 2 min.
+The full exercise and additional self-study tips remain in the notes. -->
+
+Бул модулдун аягында сиз төмөнкүлөргө жөндөмдүү болушуңуз керек:
+
+- R жана RStudio боюнча иштөө жана ишти долбоордо уюштуруу.
+- Объекттерди түзүү, функцияларды колдонуу жана пакеттерди жүктөө.
+- Маалыматтарды окуу, карап чыгуу, жыйынтыктоо, графикке түшүрүү жана сактоо.
+- Модель формуласын түзүү жана жөнөкөй сызыктуу регрессияны тууралоо.
+- Коэффициенттерди жоруп чыгып, болжолдорду жасоо.
+
+Кийинчерээ: курс материалдарындагы мисалдарды жана көнүгүүлөрдү өз алдынча иштеп чыгыңыз.
+
+
+## R үйрөнүү учурунда жасалма интеллектти колдонуу
+
+\small
+
+
+\spacedslide[0.35em]
+
+Жасалма интелект код түзүүгө, командаларды түшүндүрүүгө жана каталарды аныктоого жардам берет.
+
+Жасалма интелект түзгөн кодду колдонуудан мурун сиз төмөнкүлөргө жөндөмдүү болушуңуз керек:
+
+- Ар бир маанилүү кадам эмне кылып жатканын түшүндүрүү.
+- Кодду иштетип, анын натыйжаларын карап чыгуу.
+- Күтүлбөгөн жүрүм-турумду аныктап, оңдоо.
+- Божомолдорду таанып, талдоону негиздөө.
+
+Талдоонун жоопкерчилиги сизде калат.
+
+
+## R жана R-Studio
+
+\small
+
+
+\spacedslide[0.35em]
+
+- R - статистикалык эсептөө жана маалыматтарды талдоо үчүн программалоо тили.
+- R-Studio код жазуу, долбоорлорду башкаруу, натыйжаларды визуалдаштыруу жана отчётторду түзүү куралдарын берет.
+- Сиз R кодун R-Studio ичинде жазып, иштетсеңиз да, ишти R аткарат.
+- R R-Studiosуз иштей алат; R-Studio болсо Rди талап кылат.
+
+
+## R-Studionун төрт панели
+
+\small
+
+
+:::: {.columns align="top"}
+
+::: {.column width="67%"}
+
+![](../../figures/rstudio-panes-labeled.png){height=1.85in fig-align="center"}
+
+:::
+
+::: {.column width="31%"}
+
+\small
+
+- Source: скриптерди жазып, сактаңыз.
+- Console: командаларды аткарыңыз.
+- Environment: объекттерди карап чыгыңыз.
+- Output: файлдар, графиктер, пакеттер, жардам.
+
+\normalsize 
+
+:::
+
+::::
+
+
+\scriptsize
+Сүрөттөгү жазуулар: «Source» - скрипттерди жазуу жана сактоо; «Console» - командаларды аткаруу; «Environments» - объекттерди карап чыгуу; «Output» - файлдар, графиктер, пакеттер жана жардам; «Sidebar toggle» - каптал тилкени ачып-жабуу.
+
+
+## Өз алдынча көнүгүү: консольбу же скриптпи?
+
+\small
+
+
+\spacedslide[0.35em]
+
+1. Source, console, environment жана output панелерин тааныңыз.
+2. `2 + 2` туюнтмасын түз консолго терип көрүңүз.
+3. Ошол эле команданы жаңы R скриптинде жазып, source панеленен иштетиңиз.
+
+Кайсы версия кийинки колдонуу үчүн сакталат?
+
+
+## Эмне үчүн R-Studio долбоорун колдонуу керек?
+
+\small
+
+
+\spacedslide[0.35em]
+
+R-Studio долбоорду бир талдоого тиешелүү файлдарды чогуу кармайт.
+
+- Уюшкандык: бир долбоордун бардык файлдары чогуу сакталат.
+- Кайталануучулук: скриптер салыштырмалуу файл жолторун колдонот.
+- Ташымалык: долбоорду бөлүштүрүү жолторду өзгөртүүнү талап кылбайт.
+- Ыңгайлуулук: долбоорду кайра ачуу ачык турган скриптерди калыбына келтирет.
+
+Бул модул үчүн `Introduction.Rproj` файлын ачыңыз.
+
+
+## Долбоор түзүү жана уюштуруу
+
+\small
+
+
+New Projectти тандаңыз, анан New Directory (жаңы папка) же Existing Directory (бар болгон папка).
+
+![](../../figures/04all_set_up.png){height=1.65in fig-align="center"}
+
+Маалыматтарды, скриптерди, графиктерди жана чыгарылыштарды так аталган папкаларда кармаңыз.
+
+
+\scriptsize
+Сүрөттөгү жазуулар: «practice_project» - практикалык долбоор; «Files» - файлдар тизмеси; data, figures, output, scripts - маалыматтар, графиктер, чыгарылыштар жана скриптер үчүн папкалар; «practice_project.Rproj» - долбоор файлы.
+
+
+## R эсептегич катары
+
+\small
+
+
+\spacedslide[0.35em]
+
+\vspace{0.3em}
+
+```{r}
+34.56 + 150.34
+630.80 * 0.25
+630.80 / 4
+```
+
+\vspace{0.3em}
+
+Туюнтмаларды консолго терсеңиз, дароо эсептелип чыгат.
+
+
+## Маанилерди аталган объекттер катары сактоо
+
+\small
+
+
+\spacedslide[0.35em]
+
+\vspace{0.3em}
+
+```{r}
+mymain <- 150.34
+mydrink <- 34.56
+mybill <- mymain + mydrink
+mybill
+```
+
+\vspace{0.3em}
+
+`<-` оператору маанини атко байлайт. Атын терсеңиз, анын мааниси көрүнөт.
+
+
+## Объекттерди карап чыгуу жана жардам табуу
+
+\small
+
+
+\spacedslide[0.35em]
+
+```{r}
+class(mybill)
+typeof(mybill)
+```
+
+- `ls()` иш мейкиндигиндеги объекттердин тизмесин берет.
+- `class()` кандай түрдөгү объект экенин айтат.
+- `typeof()` ал кандайча сакталганын айтат.
+- `?mean` функция боюнча жардамды ачат.
+
+
+## Маалымат түрлөрү
+
+\small
+
+
+\spacedslide[0.35em]
+
+```{r}
+a <- 10
+b <- "elephant"
+c <- TRUE
+d <- factor(c("foraging", "travel", "foraging"))
+```
+
+- Сандык (Numeric): эсептөөлөрдө колдонулуучу сандар.
+- Символдук (Character): тексттик саптар.
+- Логикалык (Logical): `TRUE` же `FALSE`.
+- Фактор (Factor): моделдөөдө жана топтоодо колдонулуучу категориялык өзгөрмөлөр.
+
+Ар бир объектти карап чыгуу үчүн `class()` колдонуңуз.
+
+
+## Векторлор жана индекстөө
+
+\small
+
+
+Векторлор - бир эле түрдөгү маанилердин ырааттуу жыйындысы.
+
+```{r}
+x1 <- c(10, 20, 30, 40)
+length(x1)
+x1[1]
+x1[3]
+```
+
+Жаандык кашаа элементтерди тандайт. R эсепти 1ден баштайт.
+
+
+## Жеткис маанилер
+
+\small
+
+
+\spacedslide[0.35em]
+
+```{r}
+x1[12]
+mean(c(1, 2, 3, NA), na.rm = TRUE)
+```
+
+- R жеткис маанилер үчүн `NA` (Not Available - жеткиликсиз) колдонот.
+- `na.rm = TRUE` функциядан жеткис маанилерди таштап кетүүнү суранат.
+- Жеткис маанилерди кандай кармоо керектигин чечкенден мурун аларды текшериңиз.
+
+
+## Маалымат таблицалары (data frames)
+
+\small
+
+
+Data frame саптарды жана мамычаларды камтыган таблицалык маалыматтарды сактайт.
+
+```{r}
+df1 <- data.frame(
+  id = 1:4,
+  value = c(10, 20, 30, 40),
+  group = c("A", "A", "B", "B")
+)
+df1
+```
+
+
+## Тизмелер (lists)
+
+\small
+
+
+\spacedslide[0.35em]
+
+Тизмелер бир нече объектти - ал түгүл ар кандай түрдөгүлөрүн да - сактай алат.
+
+\vspace{0.3em}
+
+```{r}
+lst <- list(
+  numbers = x1,
+  table = df1,
+  summary = mean(x1)
+)
+names(lst)
+```
+
+\vspace{0.3em}
+
+
+## Маалымат таблицасынын ичин карап чыгуу
+
+\small
+
+
+```{r}
+names(df1)
+dim(df1)
+str(df1)
+```
+
+`head()` жана `tail()` биринчи жана акыркы саптарды көрсөтөт.
+
+
+## Функциялар: киргизүүлөр жана чыгарылыштар
+
+\small
+
+
+Функциялар - киргизүүлөрдү алып, чыгарылыштарды кайтаруучу кайра колдонулуучу инструкциялар.
+
+```{r}
+log(10)
+sqrt(16)
+mean(x = c(1, 2, 3, 4, 5))
+```
+
+функция_аты(киргизүү) форматын колдонуңуз. Функциялар бир нече аргументти ала алат.
+
+
+## Функциялардын аргументтери
+
+\small
+
+
+```{r}
+sum(x = c(1, 2, 3, 4, 5))
+sd(x = c(1, 2, 3, 4, 5))
+mean(x = c(1, 2, 3, NA), na.rm = TRUE)
+```
+
+Аргументтер маалыматтарды жана функциянын кандай иштээрин көрсөтөт.
+
+Көп аргументтердин демейки маанилери бар; аларды карап чыгуу үчүн `?mean` колдонуңуз.
+
+
+## Функция жазып, текшерүү
+
+\small
+
+
+```{r}
+my_fun <- function(x) {
+  res <- x + x
+  return(res)
+}
+my_fun(3)
+my_fun(2)
+```
+
+Функция күткөн натыйжаны кайтарганын текшериңиз. Материалдарда `testthat` пакетин колдонуп текшерүү мисалы көрсөтүлөт.
+
+
+## Комментарийлер жана практика
+
+\small
+
+
+\spacedslide[0.35em]
+
+Rде `#` белгиси комментарийди баштайт. R ошол саптын калган бөлүгүн эске албайт.
+
+\vspace{0.3em}
+
+```{r, eval=FALSE}
+# Жаныбарлардын сандарынын векторун түзүү
+counts <- c(12, 8, 15, 10)
+mean(counts) # Орточо санды эсептөө
+```
+
+\vspace{0.3em}
+
+Өз алдынча көнүгүү: $F = C \times 9/5 + 32$ формуласын колдонуп `celsius_to_fahrenheit()` функциясын жазыңыз. 0 кирип 32 чыкканын жана 20 кирип 68 чыкканын текшериңиз.
+
+
+## R пакеттери
+
+\small
+
+
+\spacedslide[0.35em]
+
+Пакеттер кошумча функцияларды, документацияны жана кээде маалыматтарды берет.
+
+\vspace{0.3em}
+
+```{r, eval=FALSE}
+# dplyr орнотулбаган болсо бир жолу орнотуу
+install.packages("dplyr")
+
+# Ар бир жаңы R сессиясында жүктөө
+library(dplyr)
+```
+
+\vspace{0.3em}
+
+Бир жолу орнотуңуз; пакет керек болгон ар бир сессиянын башында жүктөңүз.
+
+
+## Пакет функциясы жана пайп
+
+\small
+
+
+\spacedslide[0.35em]
+
+```{r}
+library(dplyr)
+x3 <- 1:5
+y3 <- x3^2
+df3 <- data.frame(x = x3, y = y3)
+df3a <- df3 |>
+  mutate(y2 = y^2)
+```
+
+- `|>` сол жактагы объектти оң жактагы функцияга өткөрүп берет.
+- `mutate()` мамыча кошот.
+- `df3a` катары сактаганда `df3` сакталып калат.
+
+
+## Маалыматтарды окуу жана карап чыгуу
+
+\small
+
+
+```{r}
+penguin_dat <- read.csv("../data/penguin_dat.csv")
+dim(penguin_dat)
+names(penguin_dat)
+```
+
+Импортту текшерүү үчүн `head(penguin_dat)` жана `str(penguin_dat)` колдонуңуз.
+
+Антарктикадагы Палмер станциясына жакын жерде өлчөнгөн пингвиндердин өлчөөлөрү, `palmerpenguins` пакетинен алынган.
+
+
+## Саптарды жана мамычаларды тандоо
+
+\small
+
+
+\spacedslide[0.35em]
+
+data[сап, мамыча] форматын колдонуңуз. Бош тарап ошол тараптагы бүт нерселерди тандайт.
+
+\vspace{0.3em}
+
+```{r}
+penguin_dat[1,1]
+head(penguin_dat[,1])
+```
+
+\vspace{0.3em}
+
+`penguin_dat[1,]` биринчи пингвиндин бардык өлчөөлөрүн тандайт.
+
+
+## Аталган мамычаны тандап, жыйынтыктоо
+
+\small
+
+
+\spacedslide[0.35em]
+
+\vspace{0.3em}
+
+```{r}
+mean(penguin_dat$bill_length_mm)
+sum(is.na(penguin_dat$bill_length_mm))
+mean(penguin_dat$bill_length_mm, na.rm = TRUE)
+```
+
+\vspace{0.3em}
+
+`$` мамычаны аты боюнча тандайт. Орточо тумшук узундугу миллиметр менен берилген.
+
+
+## Мамыча түзүп, маалыматтарды сактоо
+
+\small
+
+
+\spacedslide[0.35em]
+
+\vspace{0.3em}
+
+```{r}
+penguin_dat2 <- penguin_dat
+penguin_dat2$body_mass_kg <-
+  penguin_dat2$body_mass_g / 1000
+```
+
+\vspace{0.3em}
+
+\vspace{0.3em}
+
+```{r, eval=FALSE}
+dir.create("../output/data", recursive = TRUE,
+           showWarnings = FALSE)
+write.csv(penguin_dat2, "../output/data/penguin_dat2.csv",
+          row.names = FALSE)
+```
+
+\vspace{0.3em}
+
+Түп нускадагы CSV файлын сактап калсаңыз. `row.names = FALSE` кошумча сап-номер мамычасынан кутултат.
+
+
+## Негизги R менен график түзүү
+
+\small
+
+
+```{r, eval=FALSE}
+x4 <- 1:10
+y4 <- x4^2
+plot(x4, y4, pch = 19, col = "blue")
+lines(x4, y4)
+```
+
+```{r, echo=FALSE, out.height="1.45in"}
+x4 <- 1:10
+y4 <- x4^2
+plot(x4, y4, pch = 19, col = "blue")
+lines(x4, y4)
+```
+
+
+\scriptsize
+Графиктеги жазуулар: «y4» - y осу; «x4» - x осу.
+
+
+## Түрлөр боюнча дене салмагын салыштыруу
+
+\small
+
+
+```{r, echo=FALSE, out.height="1.65in"}
+penguin_plot_data <- penguin_dat2
+boxplot(body_mass_kg ~ species, data = penguin_plot_data,
+        main = "Penguin body mass by species",
+        xlab = "Species", ylab = "Body mass (kg)")
+```
+
+`body_mass_kg ~ species` дене салмагын түрлөр боюнча топтоону суранат.
+
+
+\scriptsize
+Графиктеги жазуулар: «Penguin body mass by species» - түрлөр боюнча пингвиндердин дене салмагы; «Body mass (kg)» - дене салмагы (кг); «Species» - түр; «Adelie», «Chinstrap», «Gentoo» - пингвиндердин түрлөрү.
+
+
+## Графикти сактоо
+
+\small
+
+
+\spacedslide[0.35em]
+
+Графикалык түзмөктү ачыңыз, графикти тартып, анан жабыңыз.
+
+\vspace{0.3em}
+
+```{r, eval=FALSE}
+dir.create("../output/figures", recursive = TRUE,
+           showWarnings = FALSE)
+pdf("../output/figures/penguin_body_mass_boxplot.pdf",
+    width = 7, height = 5)
+boxplot(body_mass_kg ~ species, data = penguin_plot_data,
+        main = "Penguin body mass by species",
+        xlab = "Species", ylab = "Body mass (kg)")
+dev.off()
+```
+
+\vspace{0.3em}
+
+
+## Жөнөкөй сызыктуу регрессия
+
+\small
+
+
+\spacedslide[0.35em]
+
+Жөнөкөй сызыктуу регрессия болжолдоочу өзгөрмө менен натыйжа өзгөрмөсүнүн ортосундагы байланышты изилдейт.
+
+- Байланыштарды сүрөттөө.
+- Гипотезаларды текшерүү.
+- Болжолдорду жасоо.
+
+Биздин мисалабыз: пингвиндин дене салмагы сүзгүчтүн узундугуна байланыштуубу?
+
+
+## Байланышты карап чыгуу
+
+\small
+
+
+```{r, echo=FALSE, out.height="1.65in"}
+plot(body_mass_g ~ flipper_length_mm, data = penguin_dat,
+     pch = 19, col = "blue",
+     xlab = "Flipper length (mm)", ylab = "Body mass (g)",
+     main = "Penguin Body Mass and Flipper Length")
+```
+
+Байланыш оң же терс? Болжол менен сызыктуубу?
+
+
+\scriptsize
+Графиктеги жазуулар: «Penguin Body Mass and Flipper Length» - пингвиндердин дене салмагы жана сүзгүчтүн узундугу; «Body mass (g)» - дене салмагы (г); «Flipper length (mm)» - сүзгүчтүн узундугу (мм).
+
+
+## Модель формуласын түзүү
+
+\small
+
+
+\spacedslide[0.35em]
+
+```r
+body_mass_g ~ flipper_length_mm
+```
+
+- Сол жагында: жооп берүүчү өзгөрмө - `body_mass_g`.
+- Оң жагында: болжолдоочу өзгөрмө - `flipper_length_mm`.
+- `~` «жоопту болжолдоочунун функциясы катары моделдөө» дегенди билдирет.
+
+$$
+\text{Дене салмагы (г)}_i = \beta_0 + \beta_1 \times \text{Сүзгүчтүн узундугу (мм)}_i + \varepsilon_i
+$$
+
+$\beta_0$: кесилүү чекити (intercept); $\beta_1$: жантайык (slope); $\varepsilon_i$: калдык каталык (residual error).
+
+
+## Моделди тууралоо
+
+\small
+
+
+\AtBeginEnvironment{verbatim}{\fontsize{6}{7}\selectfont}
+
+```{r}
+model <- lm(
+  body_mass_g ~ flipper_length_mm,
+  data = penguin_dat  # Rге мамычаларды кайсыл жерден табууну айтат
+)
+summary(model)  # коэффициенттерди, белгисиздикти жана R-квадратты көрсөтөт
+```
+
+
+
+## Коэффициенттерди жоруп чыгуу
+
+\small
+
+
+\spacedslide[0.35em]
+
+```{r}
+coef(model)
+```
+
+- Кесилүү чекити (intercept): сүзгүчтүн узундугу нөл болгондогу болжолдуу орточо салмак (бул жерде пайдасыз).
+- Жантайык (slope): ар бир кошумча миллиметр үчүн салмактын (г) күтүлгөн өзгөрүшү.
+
+
+## Тууралган сызык
+
+\small
+
+
+```{r, echo=FALSE, out.height="1.65in"}
+plot(body_mass_g ~ flipper_length_mm, data = penguin_dat,
+     pch = 19, col = "blue",
+     xlab = "Flipper length (mm)", ylab = "Body mass (g)")
+abline(model, col = "red", lwd = 2)
+```
+
+Сызык орточо дене салмагын болжолдойт. Жеке салмактар андан айырмаланат.
+
+
+\scriptsize
+Графиктеги жазуулар: «Body mass (g)» - дене салмагы (г); «Flipper length (mm)» - сүзгүчтүн узундугу (мм).
+
+
+## R-квадрат жана моделдин туура келиши
+
+\small
+
+
+\spacedslide[0.35em]
+
+R-квадрат - дене салмагынын вариациясынын сүзгүчтүн узундугу тарабынан түшүндүрүлгөн үлүшү.
+
+- 0: вариациянын эч бир бөлүгү түшүндүрүлбөгөн.
+- 1: вариациянын баары түшүндүрүлгөн.
+- 0.75: 75% түшүндүрүлгөн; 25% түшүндүрүлбөй калган.
+
+`summary(model)` ичинен Multiple R-squared саптан табыңыз.
+
+
+## Жаңы сүзгүч узундуктары үчүн болжолдоо
+
+\small
+
+
+\spacedslide[0.35em]
+
+```{r}
+newdata <- data.frame(flipper_length_mm = c(180, 200, 220))
+predict(model, newdata = newdata)
+```
+
+- Мамычанын аты формуладагы болжолдоочунун аты менен дал келиши керек.
+- Булар грамм менен берилген болжолдуу орточо салмактар. Жеке натыйжалар айырмаланат.
+- Бул узундуктар байкалган 172–231 мм диапазонунун ичинде; 250 мм экстраполяция болоор эле.
+
+
+## R менен иштөөнүн типтүү тартиби
+
+\small
+
+
+\spacedslide[0.35em]
+
+1. Туура R - Studio долбоорун ачуу.
+2. Керектүү пакеттерди жүктөө.
+3. Түп нускадагы маалыматтарды салыштырмалуу жол менен окуу.
+4. Эч нерсе өзгөртүүдөн мурун маалыматтарды карап чыгуу.
+5. Өзгөртүлгөн маалыматтар үчүн жаңы объекттерди түзүү.
+6. Натыйжаларды жыйынтыктап, визуалдаштыруу.
+7. Модельди тууралоо, коэффициенттерди жоруп чыгуу, божомолдорду текшерүү жана болжолдоо.
+8. Натыйжалар туура экенин текшерүү.
+9. Даяр чыгарылыштарды атайын output папкасына сактоо.
+
+

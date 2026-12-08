@@ -1,0 +1,1696 @@
+---
+title: Мейкиндиктик кармоо–кайра кармоо - практикалык сабак
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 6-модуль
+mainfont: Arial
+sansfont: Arial
+monofont: Menlo
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{tikz}
+        \setbeamerfont{normal text}{size=\normalsize}
+        \setbeamerfont{itemize/enumerate body}{size=\normalsize}
+        \setbeamerfont{itemize/enumerate subbody}{size=\normalsize}
+        \setbeamerfont{itemize/enumerate subsubbody}{size=\normalsize}
+        \setlength{\parskip}{0.25em}
+        \setkeys{Gin}{keepaspectratio}
+        \newcommand{\compactcode}{\fontsize{6}{7}\selectfont}
+        \newcommand{\roomyitems}[1][0.45em]{\renewcommand{\tightlist}{\setlength{\itemsep}{#1}\setlength{\parskip}{0pt}}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: c
+urlcolor: teal
+---
+
+```{r setup, include=FALSE}
+# Adapted closely from Ali Johnston's MT5751 L21 SCR I demo.
+# Preparation and simulation are in ../code/prepare_intro_practical.R;
+# Students use secr and sf::st_read for the survey boundary, plus prepared TRI inputs.
+# Nelder-Mead accommodates the original raster scale of TRI without trial-step overflow.
+library(secr)
+library(knitr)
+preview_captures <- read.csv("../../data/practical/snow_leopard_captures.csv")
+knitr::opts_knit$set(global.par = TRUE)
+knitr::opts_chunk$set(dev = "pdf",
+                      echo = TRUE, warning = FALSE, message = FALSE,
+                      size="scriptsize")
+def.chunk.hook <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(chunk = function(x, options) {
+  x <- def.chunk.hook(x, options)
+  if (options$size != "normalsize")
+    paste0("\n\\begingroup\n\\", options$size, "\n\n", x, "\n\\endgroup\n") else x
+})
+hook_output <- knit_hooks$get("output")
+knit_hooks$set(output = function(x, options) {
+  lines <- options$output.lines
+  if (is.null(lines)) return(hook_output(x, options))
+  x <- strsplit(x, "\n")[[1]]
+  if (length(lines) == 1) {
+    if (length(x) > lines) x <- c(head(x, lines), "...")
+  } else {
+    x <- c("...", x[intersect(lines, seq_along(x))], "...")
+  }
+  hook_output(paste(c(x, ""), collapse = "\n"), options)
+})
+```
+
+# SCR үчүн маалыматтарды чогултуу
+
+## Жалпы көрүнүш
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+1. Эсепке алуу аймагын жана талдоонун максаттарын аныктоо.
+2. Детекторлордун жайгашкан жерин жана аракетти чечүү.
+    a. Макро деңгээл: кайсы ландшафттарды изилдөө керек?
+    b. Микро деңгээл: алардын ичинде детекторлорду кайда коюу керек?
+3. Маалыматтарды чогултуу протоколун макулдашып, аны сактоо.
+    a. Негизинен фотокапкандар; кыскача - генетикалык тандоо.
+4. Талдоо үчүн маалыматтарды башкаруу.
+    a. Особдорду аныктоо, жазуулар жана ГИС катмарлары.
+
+Максат: Кыргызстанда SCR эсепке алуулары үчүн баштапкы алкак. Толук эсепке алуу үчүн ошондой эле жергиликтүү пландоо, сыноо (пилоттук) эсепке алуу жана адистердин кеңеши керек.
+
+<!-- Main source throughout this field section:
+Sharma, K., Borchers, D., Mackenzie, D., Durbach, I., Sutherland, C., Nichols, J.,
+Lovari, S., Zhi, L., Ale, S., Khan, A. A., Modaqiq, W., McCarthy, T.,
+Alexander, J. S. & Mishra, C. (2020). PAWS Guidelines. GSLEP.
+Further reading: [PAWS Guidelines (2020)](https://globalsnowleopard.org/gslep-projects/paws/paws-resources/).
+Page references below are PRINTED pages, not PDF viewer page numbers.
+The overview combines region and goals into one planning step, retaining the
+four-step field workflow. General principles are adapted from the snow-leopard
+guidelines; species-specific figures are examples, not universal prescriptions.
+Kyrgyzstan examples and exercises below are teaching
+adaptations, not a prescribed national monitoring protocol. -->
+
+## 1. Жооп бере ала турган суроодон баштаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Мисал: ушул эсепке алуу мезгилинде картага түшүрүлгөн бул ландшафтта биздин максаттуу түрдүн канча жаныбарынын активдүүлүк борбору бар?
+- Кайсы жаныбарлар эсептелерин макулдашыңыз (мис., чоңдор же өз алдынча жашаган жаныбарлар) жана особдорду ишенимдүү аныктай ала турган ыкманы тандаңыз.
+- Артыкчылык - санбы, жашоо чөйрөлөрүнүн айырмачылыктарыбы же убакыттын өтүшү менен өзгөрүүбү? Ар бири үчүн ылайыктуу план жана жетиштүү маалымат керек.
+- Трендтер үчүн салыштырууга боло турган мезгилдерде, туруктуу чектер жана протоколдор менен кайталанган эсепке алууларды пландаңыз.
+
+Табылган ар кандай особдордун саны - бул бардык жаныбарлардын баасы эмес, минималдуу эсеп.
+
+<!-- Sources: PAWS (2020), pp. 9--13 (region, goals, resources) and
+pp. 44--47 (SCR inference). The independent-animal target is an example to
+agree before sampling, not a claim that dependent young can never be modelled.
+Abundance here refers to activity centres inside a defined reporting region;
+animals photographed near its edge may have centres outside it. -->
+
+## 1. Чекти белгилеңиз; эмне ишке ашарын текшериңиз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Кызыккан аймакты, жашоо чөйрөсүн, өрөөндөрдү, кыркаларды, конуштарды жана кирүү жолдорун картага түшүрүңүз. Коруктун чеги биологиялык чек болушу шарт эмес.
+- Анча үмүттүү эмес жашоо чөйрөлөрүн да кошуңуз; белгилүү таянычтарды гана изилдөө натыйжаларды колдонууга боло турган жерлерди чектейт.
+- Токойчулар (рейнджерлер) жана жергиликтүү жамааттар менен бирге пландаңыз: уруксаттар, кирүү, малдын жылышы, фотокапкандардын коопсуздугу жана коопсуз маршруттар.
+- Орнотууга, текшерүүгө, чогултууга, сүрөттөрдү аныктоого жана талдоого бюджет бөлүңүз; генетика үчүн лабораториялык чыгымдарды жана ийгиликсиз болушу мүмкүн болгон үлгүлөрдү кошуңуз.
+
+Талаа ишине чейин чечиңиз: эсепке алууну ким координациялайт, маалыматтарды ким башкарат жана талдоого ким жардам берет?
+
+<!-- Source: PAWS (2020), pp. 9--13, 20--23, 25--30.
+Community coordination, mountain access and team responsibilities are practical
+teaching adaptations for Kyrgyzstan. Distinguish access restrictions from
+unsuitable habitat: an inaccessible valley is not an empty valley.
+Obtain any required reserve/border access and sample permissions locally. -->
+
+## 2. Макро деңгээлдеги план: ландшафттарды адилет тандаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Бир ландшафт үчүн ошол ландшафтты камтууну пландаңыз.
+- Алда канча чоң аймак үчүн статистиктин жардамы менен репрезентативдүү тандоо планын колдонуп, бир нече эсепке алуу аймагын тандаңыз.
+- Адегенде талапкер аймактарды картага түшүрүңүз; ар кандай жашоо чөйрөлөрүн, адамдын басымын жана жаныбарлардын күтүлгөн жыштыгын кошуңуз.
+- Кокус же мейкиндик боюнча тең салмактуу тандоону, мүмкүн страттардын ичинде колдонуңуз; жеткиликсиз тандалган жерлер менен кантип иштөөнү макулдашыңыз.
+
+Жакшы изилденген бир нече корук бүт Кыргызстанды автоматтык түрдө чагылдыра албайт.
+
+<!-- Sources: PAWS (2020), pp. 14--19, 23--24;
+GSLEP, Macro Level Design Tools:
+https://globalsnowleopard.org/gslep-projects/paws/paws-resources/macro-level-design-tools/
+PAWS discusses macro-design mainly for regions >10,000 km2; this is a scale
+guide, not a threshold that makes convenience sampling valid below it.
+Retain inclusion probabilities and departures from the selected sample.
+National extrapolation and combining arrays require support beyond this class. -->
+
+## 2. Микро деңгээлдеги план: мейкиндиктик кайра кармоолорго умтулуңуз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Станцияларды тандалган ландшафт жана анын жашоо чөйрөлөрүнүн түрлөрү боюнча жайгаштырыңыз.
+- Коңшу станцияларды бир эле особь бир нече станцияда табыла тургандай жетиштүү жакын коюңуз: бул мейкиндиктик кайра кармоо.
+- Аралыкты болжол менен 1–2$\sigma$ деп баштаңыз, мында $\sigma$ түрдүн жылыш масштабын сүрөттөйт. Буга жергиликтүү изилдөөлөрдү же сыноо маалыматтарын колдонуңуз.
+- Төмөн табуу жакыныраак аралыкты талап кылышы мүмкүн: көзгө көрүнбөгөн илбирстер үчүн PAWS 3–5 км сунуштайт. Муну жергиликтүү шарттарда, анын ичинде кичирээк аймакта жашаган жаныбарлар үчүн текшериңиз.
+- Мейкиндиктик кайра кармоолор менен ландшафтты камтуунун ортосунда тең салмак сактаңыз; кичинекей жыш тармактан да, бири-биринен алыс обочолонгон станциялардан да качыңыз.
+- Бул жерде симуляция маанилүү курал боло алат.
+
+<!-- Sources: PAWS (2020), pp. 20--23;
+Durbach, I., Micro-level survey design for secr, GSLEP/SLT cheatsheet:
+https://globalsnowleopard.org/wp-content/uploads/2020/09/How-to-choose-where-to-setup-camera-traps-survey-design_-.pdf
+The cheatsheet suggests 1--2 sigma. For a half-normal detection function,
+sigma is the spatial scale of declining detection, related to space use;
+it is not a daily travel distance or a home-range radius. It also depends on
+the detection-function parameterisation and survey period.
+Efford, M. G. & Boulanger, J. (2019). Fast evaluation of study designs for
+spatially explicit capture--recapture. Methods in Ecology and Evolution 10:
+1529--1545. https://doi.org/10.1111/2041-210X.13239
+Closer spacing may be useful when baseline detection is low; PAWS's 3--5 km
+example is not necessarily below 1--2 sigma at every snow leopard site.
+Durbach, I., Borchers, D., Sutherland, C. & Sharma, K. (2021).
+Fast, flexible alternatives to regular grid designs for spatial capture--recapture.
+Methods in Ecology and Evolution 12: 298--310.
+https://doi.org/10.1111/2041-210X.13517
+Nawaz, M. A., Khan, B. U., Mahmood, A., Younas, M., Din, J. U. &
+Sutherland, C. (2021). An empirical demonstration of the effect of study design
+on density estimations. Scientific Reports 11: 13104.
+https://doi.org/10.1038/s41598-021-92361-2
+Spacing is not a universal prescription. The smallest relevant movement scale
+matters; a layout suited only to wide-ranging males can miss female recaptures.
+Do not substitute walking-route distance for model distance without discussing
+the detection model. Non-Euclidean models are beyond this introduction. -->
+
+## 2. Ошол эле жабдуулар - ар кандай маалымат
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[x=0.72cm,y=0.72cm]
+\foreach \xx/\label in {0/{Өтө топтолгон},4.5/{Өтө чачыранды},9/{Текшерилүүчү тең салмак}} {
+  \draw[gray] (\xx,0) rectangle +(4,3.6);
+  \node[font=\scriptsize] at (\xx+2,4) {\label};
+}
+\foreach \xx/\yy in {1.5/1.4,2/1.4,2.5/1.4,1.5/2,2/2,2.5/2}
+  \fill[teal] (\xx,\yy) circle (0.09);
+\foreach \xx/\yy in {4.8/0.4,6.5/0.4,8.2/0.4,4.8/3.2,6.5/3.2,8.2/3.2}
+  \fill[teal] (\xx,\yy) circle (0.09);
+\foreach \xx/\yy in {9.7/0.9,10.5/0.9,10.1/1.7,11.8/2,12.6/2,12.2/2.8}
+  \fill[teal] (\xx,\yy) circle (0.09);
+\foreach \xx in {2,6.5,10.1,12.2}
+  \draw[orange,thick] (\xx,1.7) circle (0.9);
+\node[align=center,font=\footnotesize] at (2,-0.65) {Ландшафтты\\чектелген камтуу};
+\node[align=center,font=\scriptsize] at (6.5,-0.65) {Мейкиндиктик кайра кармоолор\\үчүн мүмкүнчүлүктөр аз};
+\node[align=center,font=\footnotesize] at (11,-0.65) {Камтуу жана\\жакын коңшулар};
+\end{tikzpicture}
+\end{center}
+```
+
+<!-- Sources: PAWS (2020), pp. 20--23, especially Fig. 6;
+Durbach et al. (2021), https://doi.org/10.1111/2041-210X.13517.
+Original teaching schematic, not a copied figure or an optimized design.
+Six stations in each panel. Clusters can help but do not guarantee adequate
+sample size, habitat representation, or estimation of movement scale. -->
+
+Чекиттер: станциялар. Тегеректер: жаныбарлардын мейкиндикти пайдалануусунун мисалы. Схема гана; масштаб же сунушталган топтоштуруу жок.
+
+\scriptsize
+
+## 2. Мезгилди жана реалдуу узактыкты тандаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Жабык популяцияны талдоо үчүн бир, жетишерлик кыска сессияны колдонуңуз: төрөлүү, өлүм же курамдын туруктуу өзгөрүүлөрү аз; активдүүлүк борборлору жетишерлик туруктуу.
+- Жаныбарлар станциялардын ортосунда жана эсепке алуунун чегинен ары жыла алат: кадимки жылыш күтүлөт.
+- Узактыкты түрдүн жашоо циклине жана мезгилдик жылыштарына жараша тандаңыз; жетиштүү табууларды жабыктык жана практикалык жеткиликтүүлүк менен тең салмакта кармаңыз.
+- Станцияларды макулдашылган мезгилде орнотуңуз. Бирдей эмес аракетти моделдөө үчүн детекторлордун башталыш/бүтүү күндөрүн жана бузулууларын каттаңыз.
+
+Узагыраак орнотуу сүрөттөрдү кошушу мүмкүн, бирок жабыктык божомолун начарлатат.
+
+<!-- Source: PAWS (2020), pp. 5--8, 21--22, 33--34.
+PAWS's example combines >500 km2, 30--40 stations and 2--3 months. These are
+experience-based starting values, not independent minimum requirements or a
+guarantee of estimability. Duration must be chosen for the target species,
+not transferred unchanged from snow leopards. Stable activity centres are part of the introductory closed SCR
+model. Multi-season/open-population models need additional planning. -->
+
+## 2. Толук бюджетти бөлүүдөн мурун сыноо эсепке алуусун жүргүзүңүз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Негизги эсепке алуу учурунда күтүлгөн шарттарда кирүүнү, орнотуу убактысын, батареянын иштөө мөөнөтүн жана сүрөттөрдүн сапатын текшериңиз.
+- Канча аныкталуучу особь катталарын жана алардын канчасы бирден ашык станцияда пайда болорун текшериңиз.
+- Камтуудагы боштуктарды жана ийгиликсиз жерлерди карап чыгыңыз; табуулардын аздыгы төмөн жыштыкты, начар жайгаштырууну, жабдуунун бузулушун же аракеттин жетишсиздигин билдириши мүмкүн.
+- SCR талдоочусунан сыноо баалоолорун жана симуляцияларды, анын ичинде ошол баалоолордун белгисиздигин колдонуп, ишке ашырылуучу жайгаштырууларды жана узактыктарды салыштырууну сураныңыз.
+
+Масштабды кеңейтүүдөн мурун: башкаруу суроосу үчүн кандай тактык пайдалуу экенин макулдашыңыз.
+
+Болжолдуу эреже: толук эсепке алуу жок дегенде 10 кайра кармоону жана 10 особду бериши керек (антпесе ишеним интервалдары өтө кең болот).
+
+<!-- Sources: PAWS (2020), pp. 2--4 (pilot and feedback), 11--13, 20--23;
+Durbach et al. (2021), https://doi.org/10.1111/2041-210X.13517.
+No universal minimum number of individuals or spatial recaptures is taught. Precision
+and bias depend jointly on density, detection, movement, effort and design.
+A small pilot may give imprecise parameter estimates: explore a range of values. -->
+
+## 3. Ар бир фотокапкандын сүрөттөрү аныкталуучу болгондой коюңуз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Тармактарды жайгаштыруу үчүн кеңири аймактарды (мис., 1×1 км тор уячасы) кокус тандоо менен аныктаңыз, бирок ар бир тандалган уячанын ичинде табууну берүү ыктымалдыгы эң жогору болгон жерди тандаңыз.
+- Максаттуу түр колдонгон жолдорду же объекттерди тандоо үчүн жергиликтүү билимди жана издерди колдонуңуз.
+- Аныктоочу белгилердин (мис., капталдагы такталардын) так көрүнүшүнө умтулуңуз; бийиктикти, бурчту жана аралыкты, анын ичинде ыктымал кыймыл багыттарын текшериңиз.
+- Жайгаштырууну дененин өлчөмүнө, жүрүм-турумга, фотокапкандын моделине жана рельефке ылайыкташтырыңыз; сыноо сүрөттөрүн эсепке алуу учурунда күтүлгөн шарттарда карап чыгыңыз.
+- Тез сериялык тартууну, кыска иштетүү кечигүүсүн жана ылайыктуу сезгичтикти колдонуңуз; түнкү сүрөттөрдү текшерип, жаркылдан же кыймылдаган өсүмдүктөрдөн качыңыз.
+
+<!-- Source: PAWS (2020), pp. 25--27, generalised to the target species.
+PAWS's 2--10 m camera-to-animal distance is a snow leopard example, not a
+universal operating distance. Walk tests assess triggering/framing but must
+also account for the target animal's height and likely speed.
+PAWS suggests at least five rapid-fire photographs, high sensitivity and no
+delay between encounters. Teach the purpose rather than impose settings on
+all models: false triggers, battery use, snow and night blur must be tested.
+Targeting trails within a representative array is distinct from selecting only
+high-density landscapes. Record station microhabitat to model detection. -->
+
+## 3. Ар бир станцияда бир фотокапканбы же жупбу?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Капталдагы такталары боюнча аныкталуучу түрлөр үчүн жуп фотокапкандар бир өтүүдө эки капталды тең тарта алат. Жаркылдын түз башка камерага тийбеши үчүн аларды бир аз жылдырып коюңуз.
+- Жалгыз фотокапкандар ошол эле бюджет менен көбүрөөк станцияларды коюуга мүмкүндүк берет, эгер алар ошол түрдү аныктоо үчүн керектүү белгилердин жетиштүү көрүнүшүн берсе.
+- Бул тандоону сыноо эсепке алуусунда текшериңиз: канча жолу ишенимдүү ID ыйгара аласыз?
+- Сол каптал гана жана оң каптал гана тартылган сүрөттөрдү автоматтык түрдө дал келтирүүгө же ар башка жаныбарлар деп эсептөөгө болбойт.
+
+Жуп орнотуу үчүн бир станция IDсин жана жабдуулардын өзүнчө IDлерин колдонуңуз. Жаныбар менен ар бир жолугушууну бир жолу эсептеңиз.
+
+<!-- Source: PAWS (2020), pp. 25--26, 34--36.
+Single-camera success in PAWS is conditional on image quality and behaviour;
+do not transfer its high identification rates to every camera or site.
+The teaching analysis assumes resolved individual identities. If identities
+remain one-sided, agree a consistent usable side or seek specialist partial-
+identity analysis; do not combine unmatched side catalogues as distinct animals.
+Offset pairs and separate device/station IDs are practical implementation advice. -->
+
+## 3. Орнотууну, текшерүүлөрдү жана бузулууларды каттаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Станциялардын жана жабдуулардын туруктуу IDлерин ыйгарыңыз; GPS координаттарын, жөндөөлөрдү, жашоо чөйрөсүн, орнотуу убактысын жана орнотуунун сүрөтүн каттаңыз.
+- Сааттарды шайкештирип, убакыт алкагын каттаңыз. Текшерүүлөрдө кайра орнотуудан мурун сааттын жылышын белгилеп, карталардын/батареялардын алмашылышын каттаңыз.
+- Коопсуз тейлөө жана чогултуу маршруттарын пландаңыз; суукка, карга жана узак жолго ылайыктуу запастарды алып жүрүңүз.
+- Ар бир фотокапкан качан иштегенин, жабылып калганын, алынганын же жылдырылганын каттаңыз. Жылдырылган станцияга жаңы жайгашуу жазуусун бериңиз.
+
+Иштеп жаткан станцияда сүрөттүн жоктугу иштеген фотокапкандын жоктугунан айырмаланат. Эгер бузулуу убактысы белгисиз болсо, ошол белгисиздикти каттаңыз.
+
+<!-- Sources: PAWS (2020), pp. 25--27, 33--34.
+Clock/time-zone logs, failure uncertainty and equipment histories are practical
+extensions of PAWS's installation/removal and effort requirements.
+Do not infer uninterrupted operation merely because a camera was deployed.
+Agree a documented rule for uncertain downtime with the analyst. Avoid moving
+stations opportunistically during the main session without recording changes. -->
+
+## 3. Генетикалык тандоо: издөө маршруттарын пландаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Заңдарды издөө трансекталарын ландшафт боюнча, анын ичинде анча үмүттүү эмес жашоо чөйрөлөрүндө бөлүштүрүү үчүн картадагы уячаларды же суу алаптарын колдонуңуз.
+- Алардын ичинде түр заң калтырган коопсуз маршруттар менен жүрүңүз (мис., жалгыз аяк жолдор, дарыя жээктери же белги койгон жерлер); өткөрүлүп жиберилген маршруттарды же бөлүктөрдү каттаңыз.
+- Макулдашылган маршруттарды кыска эсепке алуу мезгилинде кайталаңыз; ошол эле особдорду ар кайсы жерлерден табууга умтулуңуз.
+- Иш жүзүндөгү GPS тректи, издөө күнүн, аралыкты/убакытты, байкоочуларды жана шарттарды, анын ичинде үлгү табылбаган издөөлөрдү сактаңыз.
+
+Булар SCR издөө маршруттары: перпендикулярдык аралыкты өлчөө талап кылынбайт.
+
+<!-- Sources: PAWS (2020), pp. 22--23, 29--30, 38--40;
+Efford, M. (2011). Estimation of population density by spatially explicit
+capture--recapture analysis of data from area searches. Ecology 92: 2202--2207.
+https://doi.org/10.1890/11-0332.1
+Efford, M. (2025). Polygon and transect detectors in secr 5.2.
+https://www.otago.ac.nz/density/pdfs/secr-polygondetectors.pdf
+PAWS gives 5 x 5 km cells as an example tied to movement scale, not a universal
+grid specification. Routes can be targeted locally while representing habitat
+across the landscape. They are not distance-sampling lines from Module 5. -->
+
+## 3. Генетикалык тандоо: үлгүлөрдү аракет менен байланыштырыңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Чогултууну, сактоону, ташууну жана сапатты текшерүүнү лаборатория менен талаа ишине чейин макулдашыңыз; бардыгын бирдей протокол боюнча окутуңуз.
+- Ар бир үлгүгө анын так GPS жайгашкан жерине, күнүнө, маршрутуна/барышына жана талаа жазууларына байланган уникалдуу ID бериңиз; өз ара булганууга жол бербеңиз.
+- Эски заңдар эсепке алууга чейин калтырылган болушу мүмкүн. Үлгүнүн жашы менен кантип иштөөнү жана кийинки барыштарда ошол эле калдыкты кайра албоону макулдашыңыз.
+- Жүн кармоочу станциялар картадагы жайгашкан жерлерди, үзгүлтүксүз текшерүүлөрдү жана чогултуу аралыктарынын жана бузулуулардын жазууларын талап кылат.
+- Түрдү жана особдун өздүгүн лабораториялык ырастоо талап кылынат.
+
+<!-- Sources: PAWS (2020), pp. 22--23, 29--30, 38--40;
+Efford (2011), https://doi.org/10.1890/11-0332.1;
+Efford (2025), https://www.otago.ac.nz/density/pdfs/secr-polygondetectors.pdf.
+Do not prescribe storage chemistry in this introductory field lecture: arrange
+it with the receiving lab. Collection date is not deposition date; aged scats
+can violate closure. Discuss clearance/marking and revisit schedules locally.
+Keep exact sample coordinates and searched routes even if later discretizing
+into detector segments. Sample locations alone do not describe search effort.
+Joint camera/genetic models are beyond this tutorial. -->
+
+## 4. Особдордун IDлерине текшерилген каталог керек
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Ар бир особь үчүн дененин тарабы жана белгилери боюнча белгиленген эталондук сүрөттөрдү сактаңыз. Жалпы көрүнүштү эмес, бир нече так белгилерди салыштырыңыз.
+- Эки даярдалган текшерүүчү IDлерди көз карандысыз ыйгарсын, андан кийин пикир келишпестиктерди чечип, ар бир чечим үчүн далилдерди каттаңыз.
+- Белгисиз сүрөттөрдү сактап, аларды чечилбеген деп белгилеңиз; ID ойлоп чыгаруунун ордуна адистин баасын сураңыз. Талдоодон алынып салынгандарды каттаңыз.
+- Генетикалык маалыматтар үчүн лабораториянын өздүк жана сапат боюнча чечимдерин, анын ичинде ийгиликсиз үлгүлөрдү сактаңыз.
+
+Бир жаныбарды бир нече IDге бөлүү сандын баалоолорун көбөйтүп жибериши ыктымал.
+
+<!-- Sources: PAWS (2020), pp. 34--40;
+Johansson, O., Samelius, G., Wikberg, E., Chapron, G., Mishra, C. & Low, M.
+(2020). Identification errors in camera-trap studies result in systematic
+population overestimation. Scientific Reports 10: 6393.
+https://doi.org/10.1038/s41598-020-63367-z
+PAWS recommends at least three comparable similarities/differences. Multiple
+markings and independent checking reduce risk but cannot guarantee error-free
+IDs. Never force uncertain matches based on proximity alone. Excluding many
+poor images can also affect detection and inference: discuss with the analyst.
+Keep a versioned catalogue and links back to the full image sequences. -->
+
+## 4. Байланышкан жазууларды, анын ичинде нөлдүк аракетти сактаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+| Жазуу | Минималдуу маалымат |
+| :--- | :--- |
+| Станция | Станциянын IDси, координаттар, жашоо чөйрөсү, жабдуулардын IDлери |
+| Иштөө | Станциянын IDси, активдүү аралыктар, текшерүүлөр, бузулуулар |
+| Жолугушуу | Станциянын IDси, күнү/убактысы, особдун IDси, баштапкы сүрөттөр |
+| Генетикалык издөө | Маршруттун/барыштын IDси, GPS трек, аракет, үлгүлөрдүн IDлери |
+
+<!-- Sources: PAWS (2020), pp. 33--40;
+Johansson et al. (2020), https://doi.org/10.1038/s41598-020-63367-z.
+For the count-detector tutorial, repeated photographs within a visit must not
+be counted as independent encounters. PAWS gives one hour as an example
+separation rule; a universal time gap does not establish independence.
+Retain raw timestamps to permit alternative event definitions and time effects.
+Unresolved encounters should remain in the archive with an explicit status.
+Restrict access to sensitive wildlife locations and photographs of people. -->
+
+- Баштапкы сүрөттөрдү, GPS файлдарын жана талаа бланктарын архивдеңиз; камдык көчүрмөлөрдү тазаланган талдоо таблицаларынан өзүнчө сактаңыз.
+- Ырааттуу IDлерди жана маалымат сөздүгүн колдонуңуз. Ар бир жолугушууну станциянын жайгашкан жери жана иштеген күндөрү менен текшериңиз.
+- Сериялык сүрөттөр - бул бир өтүү, ар бир сүрөткө бир жолугушуу эмес. Жолугушуу эрежелерин жана талдоо мезгилдерин талдоочу менен макулдашыңыз.
+
+## 4. Суроо жана модель үчүн карталарды даярдаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Отчёттун чегин, детекторлордун жайгашкан жерлерин жана издөө тректерин өзүнчө ГИС катмарлары катары сактаңыз.
+- Метр менен берилген ылайыктуу проекцияланган координаттар системасын колдонуп, анын CRSин каттаңыз; талдоодон мурун GPS чекиттерин картадан текшериңиз.
+- Жыштык суроолору үчүн бүт моделденген жашоо чөйрөсүн камтыган бир нече негизделген ковариат катмарларын, мисалы, рельефтин тегиз эместигин алыңыз.
+- Станциялардагы жергиликтүү табуу ковариаттарын, мисалы, фотокапкандын түрүн жана жалгыз аяк жолго/белги койгон жерге жайгаштырууну каттаңыз.
+- Талдоочуга тармактын ичиндеги гана эмес, айланасындагы жашоо чөйрөсү да керек: активдүүлүк борбору сыртта болгон жаныбарлар да ичинде табылышы мүмкүн.
+
+<!-- Sources: PAWS (2020), pp. 33, 40, 44--47.
+The reporting polygon, sampled area and model state-space/mask are distinct.
+The state-space buffer must be checked for adequacy, as in the R tutorial;
+do not clip it to an administrative boundary just because that is the reporting
+region. Use matching CRS, units, extent/resolution and documented provenance
+for covariates. Do not discard habitat solely for difficult access or no captures.
+Complex mountain movement and unsampled habitat may require more advanced
+models or a narrower scope of inference, with specialist advice. -->
+
+## Негизги эсепке алууга чейин: төрт кадамды карап чыгыңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+1. Суроо жана аймак: картага түшүрүлгөн максаттуу популяция жана реалдуу бюджет.
+2. План жана аракет: репрезентативдүү камтуу, ыктымал мейкиндиктик кайра кармоолор, ылайыктуу мезгил жана SCR талдоочусу менен каралган сыноо эсепке алуусу.
+3. Протокол: даярдалган топтор, коопсуз кирүү, текшерилген жабдуулар жана текшерүүлөр, бузулуулар жана генетикалык чогултуу үчүн так эрежелер.
+4. Маалыматтар: текшерилген IDлер, байланышкан жазуулар, камдык көчүрмөлөр жана ГИС маалыматтары.
+
+<!-- Sources: synthesis of PAWS (2020), pp. 9--40, and the sources above.
+Optional short discussion; 30 cameras is a hypothetical resource constraint,
+not a recommended sample size. Possible responses: retrieval still needs
+funding; pilot battery/storage performance; no opportunity to repair failures;
+single versus paired stations; deployment timing, staffing, access and safety;
+image processing and analysis costs. Ask whether the proposed design can meet
+the stated goal, rather than selecting a spacing from the camera count alone. -->
+
+# SCR маалыматтарын secr менен талдоо
+
+## Мейкиндиктик кармоо - кайра кармоо — secr
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+secr — мейкиндиктик так кармоо–кайра кармоо үчүн R пакети
+
+- моделди максималдуу ыктымалдуулук ыкмасы менен тууралоо
+    - натыйжалуу, жакшы касиеттери бар
+    - AICке негизделген моделди тандоо жана моделдерди орточолоо
+- Жалпы көрүнүш:
+
+```{r, eval=FALSE, size="scriptsize"}
+install.packages("secr") 
+library(secr)
+?secr # overview vignette
+```
+
+## Мейкиндиктик кармоо - кайра кармоо — secr {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Ар бир жакшы R пакети сыяктуу эле, secr так аныкталган талдоо иш тартибине ээ:
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-0.5cm, yshift=-0.5cm] at (current page){
+\includegraphics[height=1.6in]{../../figures/secr}};
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-4.38cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.19\textwidth}
+       {\textbf{\texttt{secr}ге чейин}}
+      \end{minipage}};
+\node[xshift=-1.7cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.26\textwidth}
+       {\textbf{\texttt{secr} форматтоо}}
+      \end{minipage}};
+\node[xshift=1.2cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.23\textwidth}
+       {\textbf{Моделди тууралоо}}
+      \end{minipage}};      
+\node[xshift=3.67cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.18\textwidth}
+       {\textbf{Жыйынтык чыгаруу}}
+      \end{minipage}};      
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south, yshift=0.37cm, align=left, text width=0.87\paperwidth, font=\scriptsize] at (current page.south) {Схемадагы жазуулар: «Pre-secr» - secrге чейинки даярдоо; «secr formatting» — secr форматына келтирүү; «Model fitting» - моделди тууралоо; «Inference» - жыйынтык чыгаруу; «Trap layout file» - тузактардын жайгашуу файлы; «Capture data file» - кармоо маалыматтарынын файлы; «read.capthist» - кармоо тарыхын окуу; «mask» - маска; «capthist» - кармоо тарыхы; «secr.fit» - моделди тууралоо функциясы; print, coef, predict, derived, confint, AIC, plot, etc. - натыйжаларды иштетүү функциялары.};
+\end{tikzpicture}
+
+## secr иш тартибин көрсөтүү - Памир-Алайдын илбирстери {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Кыргызстандагы илбирс мисалы:
+
+- Памир - Алай тоолору, Кыргызстан
+- симуляцияланган фотокапкан маалыматтары (1 сессия)
+- 35 детектор орнотулган (фотокапкандар)
+- бүт эсепке алууну камтыган бир мезгил
+- `r length(unique(preview_captures$id))` особь табылды, `r nrow(preview_captures)` жолугушуу менен
+
+\begin{tikzpicture}[remember picture,overlay]
+\node[xshift=3.5cm,yshift=-1.7cm] at (current page)
+{\includegraphics[height=1in]{../../figures/snowleopards.png}};
+\end{tikzpicture}
+
+## secr иш тартибин көрсөтүү - Памир - Алайдын илбирстери
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Кыргызстандагы илбирс мисалы:
+
+- Памир - Алай тоолору, Кыргызстан
+- симуляцияланган фотокапкан маалыматтары (1 сессия)
+- 35 детектор орнотулган (фотокапкандар)
+- бүт эсепке алууну камтыган бир мезгил
+- `r length(unique(preview_captures$id))` особь табылды, `r nrow(preview_captures)` жолугушуу менен
+
+Эки маалымат файлын окуңуз:
+
+```{r, size="scriptsize"}
+sl_cap_data <- read.csv("../../data/practical/snow_leopard_captures.csv")
+sl_trap_data <- read.csv("../../data/practical/snow_leopard_traps.csv")
+```
+
+```{r, include=FALSE}
+sl_cap_trapid <- sl_cap_data
+sl_cap_xy <- merge(sl_cap_data, sl_trap_data)[, c("session", "id", "occasion", "x", "y")]
+```
+
+## secr иш тартиби {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-0.5cm, yshift=-0.5cm] at (current page){
+\includegraphics[height=1.6in]{../../figures/secr}};
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-4.38cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.19\textwidth}
+       {\textbf{\texttt{secr}ге чейин}}
+      \end{minipage}};
+\node[xshift=-1.7cm, yshift=-0.2cm, draw=white,fill=white,
+      fill opacity = 1, text opacity = 0, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.26\textwidth}
+       {\textbf{\texttt{secr} форматтоо}}
+      \end{minipage}};
+\node[xshift=1.2cm, yshift=-0.2cm, draw=white,fill=white,
+      fill opacity = 1, text opacity = 0, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.4\textwidth}
+       {\textbf{Моделди тууралоо}}
+      \end{minipage}};      
+\node[xshift=3.67cm, yshift=-0.2cm, draw=white,fill=white,
+      fill opacity = 1, text opacity = 0, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.18\textwidth}
+       {\textbf{Жыйынтык чыгаруу}}
+      \end{minipage}};      
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south, yshift=0.37cm, align=left, text width=0.87\paperwidth, font=\scriptsize] at (current page.south) {Схемадагы жазуулар: «Pre-secr» - secrге чейинки даярдоо; «Trap layout file» - тузактардын жайгашуу файлы; «Capture data file» - кармоо маалыматтарынын файлы.};
+\end{tikzpicture}
+
+## SCR маалымат түзүмдөрү - тузактардын жайгашуу файлы {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тузактардын жайгашуу файлынын стандарттуу форматы - төмөнкү мамычалары бар маалымат таблицасы (dataframe):
+
+- тузактардын координаттары
+    - мамычалардын аттары x жана y болушу керек
+    - secr бардык аралыктар жана координаттар метр менен берилген деп божомолдойт
+- тузактын идентификатору
+    - каалаган атка ээ боло алат
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south east,xshift=-0.5cm,yshift=0.7cm] at (current page.south east){
+\includegraphics[width=0.46\paperwidth]{../../figures/secr}};
+\end{tikzpicture}
+
+## SCR маалымат түзүмдөрү - тузактардын жайгашуу файлы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тузактардын жайгашуу файлынын стандарттуу форматы - төмөнкү мамычалары бар маалымат таблицасы:
+
+- тузактардын координаттары (бул жерде x,y)
+- тузактын идентификатору (бул жерде trap)
+- тузакты пайдалануу (бул жерде effort)
+- тузактардын ковариаттары (табылуучулукту моделдөө үчүн колдонулат)
+
+```{r, size="scriptsize", output.lines = 4}
+sl_trap_data
+```
+
+- мамычалардын тартиби маанилүү
+- кээ бир мамычалардын аттары белгиленген (x жана y болушу керек), кээ бирлери көрсөтүлөт (trap), кээ бирлери орду боюнча аныкталат (effort)
+- secr бардык аралыктар жана координаттар метр менен берилген деп божомолдойт
+
+## SCR маалымат түзүмдөрү - traps объектисине айландыруу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тузактардын жайгашуу файлын traps объектисине айландыруу керек:
+
+- тузактардын маалыматтарын ?read.traps() менен форматтаңыз
+- координаттардын жана IDнин мамычаларын көрсөтүңүз
+- детектордун түрүн аныктаңыз (бул фотокапкандар үчүн "count")
+- башка функциялар (мис., plot, summary) тааный турган traps классын түзөт
+
+```{r, size="scriptsize"}
+sl_traps <- read.traps(
+  data = sl_trap_data[, c("trap", "x", "y", "effort")],
+  trapID = "trap",
+  detector = "count",
+  binary.usage = FALSE)
+```
+
+```{r, size="scriptsize", output.lines = 3}
+sl_trap_data
+```
+
+## SCR маалымат түзүмдөрү - фотокапкандардын аракети
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- effort - бул биздин жалгыз эсепке алуу мезгилиндеги фотокапкандардын активдүү күндөрүнүн саны.
+- Көпчүлүк фотокапкандар 90 күн иштеген; алтоо 70 - 89 күн иштеген.
+- binary.usage = FALSE аракетти сандык таасир катары окуйт.
+- secr күтүлгөн эсептөөлөрдү аракет менен масштабдайт: $\lambda_0$ — бир фотокапкан-күнгө туура келген жыштык. Пайдаланууда адаттан тыш маанилер бар-жогун текшериңиз:
+
+```{r, size="scriptsize"}
+table(usage(sl_traps))
+```
+
+## SCR маалымат түзүмдөрү - traps объектисине айландыруу
+
+\scriptsize
+\setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+traps объектисин графикалык карап чыгуу:
+
+```{r, eval=FALSE, size="scriptsize"}
+plot(sl_traps)
+```
+
+```{r, echo=FALSE, size="scriptsize", fig.align='center',fig.width=4,fig.height=3.5, out.width="92%", out.height="1.63in"}
+plot(sl_traps, border = 3000, gridspace = 10000, detpar = list(oma=c(0,0,0,0),mar=c(0,0,0,0)))
+```
+
+\scriptsize
+Графикте: кызыл крестиктер - 35 фотокапкандын жайгашкан жерлери.
+
+## SCR маалымат түзүмдөрү - traps объектисине айландыруу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+traps объектисин сандык карап чыгуу:
+
+```{r, size="scriptsize", fig.align='center',fig.width=4,fig.height=4}
+summary(sl_traps)
+```
+
+\scriptsize
+Чыгаруунун мааниси: объекттин классы - traps; детектордун түрү - count; детекторлордун саны - 35; орточо аралык - 1940 м; x жана y диапазондору; мезгил боюнча пайдалануунун диапазону - 70–90 күн.
+
+## SCR маалымат түзүмдөрү - traps объектисине ковариаттарды кошуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Ковариаттардын мамычалары read.traps() функциясына берилген эмес.
+
+Фотокапкандын түрүн (A, B) жана сууга чейинки аралыкты (d2water, километр) кошуңуз:
+
+```{r size="scriptsize"}
+covariates(sl_traps)
+```
+
+```{r, size="scriptsize", output.lines = 3}
+covariates(sl_traps)$camera_type <- factor(sl_trap_data$camera_type)
+covariates(sl_traps)$d2water <- sl_trap_data$d2water / 1000 # м → км
+covariates(sl_traps) # check
+```
+
+## SCR маалымат түзүмдөрү - кармоо маалыматтарынын файлы {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Кармоо маалыматтарынын типтүү форматы - төмөнкү мамычалары бар маалымат таблицасы:
+
+- сессиянын идентификатору
+    - көз карандысыз тандоо блогу
+    - мис., жыл, изилдөө аймагы
+- особдун идентификатору (ким)
+- кармоо мезгилинин номери (качан)
+- тузактын идентификатору (кайда)
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south east,xshift=-0.5cm,yshift=0.7cm] at (current page.south east){
+\includegraphics[width=0.46\paperwidth]{../../figures/secr}};
+\end{tikzpicture}
+
+## SCR маалымат түзүмдөрү - кармоо маалыматтарынын файлы {.t}
+
+\scriptsize
+\setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Кармоо маалыматтарынын типтүү форматы - төмөнкү мамычалары бар маалымат таблицасы:
+
+:::: {.columns}
+::: {.column width="70%"}
+- сессиянын идентификатору (session)
+    - көз карандысыз тандоо блогу
+- особдун идентификатору (id)
+- кармоо мезгилинин номери (occasion)
+- тузактын идентификатору (trap)
+:::
+::: {.column width="30%"}
+\centering
+\includegraphics[width=\linewidth,height=0.85in,keepaspectratio]{../../figures/encdata}
+:::
+::::
+
+Ар бир сап - бир жолугушуу; жаныбар - фотокапкан саптарынын кайталанышы эсептөөгө кошулат.
+
+```{r, size="scriptsize", output.lines = 5}
+sl_cap_data
+```
+
+\tiny
+Схемадагы жазуулар: «Ind.» - особь; «Trap» - тузак; «Occasion» - мезгил; $x_{ijk}$ detections - i особунун j тузагындагы k мезгилдеги табуулары.
+
+## secr иш тартиби {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-0.5cm, yshift=-0.5cm] at (current page){
+\includegraphics[height=1.6in]{../../figures/secr}};
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-4.38cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.19\textwidth}
+       {\textbf{\texttt{secr}ге чейин}}
+      \end{minipage}};
+\node[xshift=-1.7cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.26\textwidth}
+       {\textbf{\texttt{secr} форматтоо}}
+      \end{minipage}};
+\node[xshift=1.2cm, yshift=-0.2cm, draw=white,fill=white,
+      fill opacity = 1, text opacity = 0, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.23\textwidth}
+       {\textbf{Моделди тууралоо}}
+      \end{minipage}};      
+\node[xshift=3.67cm, yshift=-0.2cm, draw=white,fill=white,
+      fill opacity = 1, text opacity = 0, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.25\textwidth}
+       {\textbf{Жыйынтык чыгаруу}}
+      \end{minipage}};      
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south, yshift=0.37cm, align=left, text width=0.87\paperwidth, font=\scriptsize] at (current page.south) {Схемадагы жазуулар: «Pre-secr» - secrге чейинки даярдоо; «secr formatting» - secr форматына келтирүү; «Trap layout file» - тузактардын жайгашуу файлы; «Capture data file» - кармоо маалыматтарынын файлы; «mask» - маска; «capthist» - кармоо тарыхы.};
+\end{tikzpicture}
+
+## Кармоолорду жана тузактарды байланыштыруу - make.capthist()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+?make.capthist() жардамы менен capthist маалымат объектисин түзүңүз:
+
+- тандоо аракетинин маалыматтарын жана кармоо маалыматтарын байланыштырат
+- бир катар текшерүүлөрдү жүргүзөт
+- талдоого даяр маалымат объектисин - capthist кайтарат
+- make.capthist төмөнкүлөрдү талап кылат:
+    - кармоо маалыматтары
+    - traps объектиси
+    - кармоо маалыматтарынын форматы (биз "trapID" гана колдонобуз)
+    - мезгилдердин саны
+
+## Кармоолорду жана тузактарды байланыштыруу - make.capthist()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+?make.capthist() жардамы менен capthist маалымат объектисин түзүңүз:
+
+- тандоо аракетинин маалыматтарын жана кармоо маалыматтарын байланыштырат
+- бир катар текшерүүлөрдү жүргүзөт
+- талдоого даяр маалымат объектисин - capthist кайтарат
+- make.capthist төмөнкүлөрдү талап кылат:
+
+```{r, size="scriptsize", output.lines = 5}
+sl_ch <- make.capthist(captures = sl_cap_data, # capture file
+                         traps = sl_traps,       # a traps object
+                         fmt = "trapID",           # format of caps
+                         noccasions = 1)           # number of occasions
+```
+
+## Кармоо маалыматтарынын эки форматы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Кармоолорду тузактардын IDлерин колдонуп форматтоого болот (fmt = "trapID"): sl_cap_trapid
+
+```{r, size="scriptsize", output.lines = 4}
+sl_cap_trapid
+```
+
+Кармоолорду түз координаттарды колдонуп форматтоого болот (fmt = "XY"): sl_cap_xy
+
+```{r, size="scriptsize", output.lines = 4}
+sl_cap_xy
+```
+
+## capthist объектисинин кыскача мазмуну
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+SCR маалыматтарынын кеңири сандык кыскача мазмуну:
+
+```{r, size="compactcode"}
+summary(sl_ch)
+```
+
+## capthist объектисинин кыскача мазмуну
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+SCR маалыматтарынын кеңири сандык кыскача мазмуну:
+
+- n - ар бир мезгилде табылган особдор
+- u - ар бир мезгилде биринчи жолу табылган особдор
+- f - так f мезгилде табылган особдордун саны
+- M(t+1) - табылган особдордун топтолгон саны
+- losses - ар бир мезгилде коё берилбеген особдор (өлүм)
+- detections - табуулар, анын ичинде бир мезгилдин ичиндеги «кайра кармоолор»
+- traps visited - жок дегенде бир табуусу бар детекторлор
+- traps set - детекторлордун саны
+
+## capthist объектисинин кыскача мазмуну
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+SCR маалыматтарын визуалдаштыруу:
+
+```{r, eval=FALSE, size="scriptsize", fig.align='center',fig.width=4,fig.height=3.5, out.width="92%", out.height="1.63in"}
+plot(sl_ch)
+```
+
+```{r, echo=FALSE, size="scriptsize", fig.align='center',fig.width=4,fig.height=3.5, warning=FALSE, out.width="92%", out.height="1.63in"}
+clr <- hcl.colors(nrow(sl_ch), "Dark 3")
+plot(sl_ch, border = 3000, gridspace = 10000, title = FALSE, subtitle = FALSE, icolours = clr, rad = 600, cappar = list(oma=c(0,0,0,0),mar=c(0,0,0,0)))
+```
+
+\scriptsize
+Графикте: кызыл крестиктер - фотокапкандар; түстүү тегеректер - ар бир особдун табылган жерлери (ар бир особь өз түсү менен).
+
+## capthist объектисинин кыскача мазмуну
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+SCR маалыматтарын визуалдаштыруу:
+
+```{r, eval=FALSE, size="scriptsize", fig.align='center',fig.width=4,fig.height=3.5, out.width="92%", out.height="1.63in"}
+plot(sl_ch, tracks = TRUE)
+```
+
+```{r, echo=FALSE, size="scriptsize", fig.align='center',fig.width=4,fig.height=3.5, warning=FALSE, out.width="92%", out.height="1.63in"}
+plot(sl_ch, tracks=TRUE, border = 3000, gridspace = 10000, title = FALSE, subtitle = FALSE, icolours = clr, rad = 600, cappar = list(oma=c(0,0,0,0),mar=c(0,0,0,0)))
+```
+
+\scriptsize
+Графикте: сызыктар бир эле особдун ар кайсы фотокапкандардагы табууларын бириктирет - бул мейкиндиктик кайра кармоолор.
+
+## Абал мейкиндигин аныктоо {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалган аянт детекторлордун тармагынан ары созулат - бул аянт SCR моделинин бөлүгү!
+
+- ал маска же абал мейкиндиги деп аталат
+    - особдор кайда жашай аларын аныктайт
+    - кызыккан популяцияны аныктайт
+    - ландшафттын тандалбагандай көрүнгөн бөлүктөрүн камтыйт
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south east,xshift=-0.5cm,yshift=0.7cm] at (current page.south east){
+\includegraphics[width=0.46\paperwidth]{../../figures/secr}};
+\end{tikzpicture}
+
+## Абал мейкиндигин аныктоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалган аянт детекторлордун тармагынан ары созулат - бул аянт SCR моделинин бөлүгү!
+
+- ал маска же абал мейкиндиги деп аталат
+    - особдор кайда жашай аларын аныктайт
+    - кызыккан популяцияны аныктайт
+    - ландшафттын тандалбагандай көрүнгөн бөлүктөрүн камтыйт
+- табылышы мүмкүн болгон бардык особдордун активдүүлүк борборлорун камтышы керек
+    - тузактардын айланасында буферди колдонуңуз
+    - активдүүлүк борбору аймактан тышкары болгон особдун табылуу ыктымалдыгы = 0
+- ыктымалдуулук боюнча талдоо үчүн мейкиндик дискреттик
+    - маска - чекиттердин майда тору
+    - чекиттер боюнча интегралдайбыз (кошобуз)
+
+## Абал мейкиндигин аныктоо - make.mask()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалган аянт детекторлордун тармагынан ары созулат - бул аянт SCR моделинин бөлүгү!
+
+- маска же абал мейкиндиги - бул төмөнкүлөр менен аныкталган чекиттердин майда тору:
+    - тузактардын айланасындагы буфер
+    - бирдей аралыктагы чекиттердин ортосундагы аралык
+    - ?make.mask() менен түзүлөт
+
+## Абал мейкиндигин аныктоо - make.mask()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалган аянт детекторлордун тармагынан ары созулат - бул аянт SCR моделинин бөлүгү!
+
+- маска же абал мейкиндиги - бул төмөнкүлөр менен аныкталган чекиттердин майда тору:
+    - тузактардын айланасындагы буфер (этияттык менен buffer = 30000)
+    - бирдей аралыктагы чекиттердин ортосундагы аралык
+    - ?make.mask() менен түзүлөт
+
+```{r, size="scriptsize", warning=FALSE}
+suggest.buffer(object = sl_ch, # a capthist объектиси
+               detectfn = "HHN")  # the detection function to be used
+```
+
+## Абал мейкиндигин аныктоо - make.mask()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалган аянт детекторлордун тармагынан ары созулат - бул аянт SCR моделинин бөлүгү!
+
+- маска же абал мейкиндиги - бул төмөнкүлөр менен аныкталган чекиттердин майда тору:
+    - тузактардын айланасындагы буфер (этияттык менен buffer = 30000)
+    - бирдей аралыктагы чекиттердин ортосундагы аралык (этияттык менен spacing = 1500)
+    - ?make.mask() менен түзүлөт
+
+```{r, size="scriptsize"}
+sl_mask <- make.mask(traps = sl_traps, # a traps object
+                       buffer = 30000,      # буфер
+                       spacing = 1500)     # mask spacing
+```
+
+## Абал мейкиндигин аныктоо - make.mask()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тандалган аянт детекторлордун тармагынан ары созулат - бул аянт SCR моделинин бөлүгү!
+
+```{r, eval=FALSE, size="scriptsize"}
+sl_mask <- make.mask(traps = sl_traps, buffer = 30000, spacing = 1500)
+plot(sl_mask)                      # plot маска
+plot(sl_traps, add = TRUE)
+plot(sl_ch, tracks=TRUE, add=TRUE) # add the captures
+```
+
+```{r, echo=FALSE, size="scriptsize", fig.align='center',fig.width=6,fig.height=5, warning=FALSE, message = FALSE, out.width="92%", out.height="1.63in"}
+sl_mask <- make.mask(traps = sl_traps, buffer = 30000, spacing = 1500)
+plot(sl_mask, cex = 0.5)                      # plot маска
+plot(sl_traps, add = TRUE)
+plot(sl_ch, tracks=TRUE, rad = 600, add=TRUE, cappar = list(oma=c(0,0,0,0),mar=c(0,0,0,0)))
+```
+
+\scriptsize
+Графикте: боз чекиттер - тик бурчтуу маска; кызыл крестиктер - фотокапкандар; түстүү чекиттер жана сызыктар - 9 особдун табуулары (1 мезгил, 68 табуу).
+
+## Абал мейкиндигин аныктоо - make.mask()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Натыйжалуураак маска ар кандай тузактан buffer аралыгынын (м) ичиндеги чекиттерди гана калтырат.
+
+```{r, eval=FALSE, size="scriptsize"}
+sl_mask <- make.mask(traps = sl_traps, buffer = 30000,
+                     spacing = 1500, type = "trapbuffer")
+plot(sl_mask)                      # plot маска
+plot(sl_traps, add = TRUE)
+plot(sl_ch, tracks=TRUE, add=TRUE) # add the captures
+```
+
+```{r, echo=FALSE, size="scriptsize", fig.align='center',fig.width=6,fig.height=5, warning=FALSE, message = FALSE, out.width="92%", out.height="1.63in"}
+sl_mask <- make.mask(traps = sl_traps, buffer = 30000,
+                     spacing = 1500, type = "trapbuffer")
+plot(sl_mask, cex = 0.5)                      # plot маска
+plot(sl_traps, add = TRUE)
+plot(sl_ch, tracks=TRUE, rad = 600, add=TRUE, cappar = list(oma=c(0,0,0,0),mar=c(0,0,0,0)))
+```
+
+\scriptsize
+Графикте: тузактардын айланасындагы буфер боюнча кесилген маска; кызыл крестиктер - фотокапкандар; түстүү чекиттер жана сызыктар - особдордун табуулары.
+
+## Абал мейкиндигин аныктоо - эки маска
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Моделди тууралоо маскасы (sl_mask): моделди secr.fit() менен тууралоодо интегралдана турган аянт.
+- Божомол маскасы (pamir_alai_region): жыштыкты божомолдой турган же region.N() менен санды эсептей турган аянт.
+
+Памир - Алайдын бүт эсепке алуу аймагы үчүн божомол маскасын түзүңүз:
+
+```{r, size="scriptsize"}
+survey_area <- sf::st_read(
+  "../../data/survey_area/pamir_alai_kyrgyzstan_utm43.gpkg",
+  quiet = TRUE)
+pamir_alai_region <- make.mask(traps = sl_traps,
+                               type = "polygon",
+                               poly = survey_area,
+                               spacing = 1500)
+```
+
+Божомолдоо үчүн колдонгуңуз келген бардык мейкиндиктик ковариаттарды кошуу керек:
+
+```{r, size="scriptsize"}
+# read in e.g. ruggedness raster
+tri_raster <- terra::rast("../../data/spatial_covs/tri_KYRG.tif")
+# add to mask
+pamir_alai_region <- addCovariates(pamir_alai_region, tri_raster)
+```
+
+## Абал мейкиндигин аныктоо - эки маска
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Божомол жана моделди тууралоо маскаларынын тузактардын жайгашкан жерлери менен графиги.
+
+```{r, echo=FALSE, fig.align="center", fig.width=9, fig.height=4.5, out.width="92%", out.height="1.63in"}
+plot(pamir_alai_region, dots = FALSE, col = "grey85", polycol = "grey40")
+plot(sl_mask, dots = FALSE, col = "lightsteelblue", add = TRUE)
+plot(sl_traps, add = TRUE)
+legend("bottom", legend = c("Prediction mask", "Model fitting mask", "Camera traps"),
+       pch = c(15, 15, 3), col = c("grey85", "lightsteelblue", "red"),
+       horiz = TRUE, bty = "n", cex = 0.9)
+```
+
+\scriptsize
+Графиктеги жазуулар: «Prediction mask» - божомол маскасы (боз); «Model fitting mask» - моделди тууралоо маскасы (көк); «Camera traps» - фотокапкандар (кызыл).
+
+## secr иш тартиби {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-0.5cm, yshift=-0.5cm] at (current page){
+\includegraphics[height=1.6in]{../../figures/secr}};
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-4.38cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.19\textwidth}
+       {\textbf{\texttt{secr}ге чейин}}
+      \end{minipage}};
+\node[xshift=-1.7cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.26\textwidth}
+       {\textbf{\texttt{secr} форматтоо}}
+      \end{minipage}};
+\node[xshift=1.2cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.23\textwidth}
+       {\textbf{Моделди тууралоо}}
+      \end{minipage}};      
+\node[xshift=3.67cm, yshift=-0.2cm, draw=white,fill=white,
+      fill opacity = 1, text opacity = 0, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.18\textwidth}
+       {\textbf{Жыйынтык чыгаруу}}
+      \end{minipage}};      
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south, yshift=0.37cm, align=left, text width=0.87\paperwidth, font=\scriptsize] at (current page.south) {Схемадагы жазуулар: «Pre-secr» - secrге чейинки даярдоо; «secr formatting» - secr форматына келтирүү; «Model fitting» - моделди тууралоо; «secr.fit» - тууралоо функциясы; «Trap layout file» - тузактардын жайгашуу файлы; «Capture data file» - кармоо маалыматтарынын файлы.};
+\end{tikzpicture}
+
+## secr.fit менен моделди тууралоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+secr пакетинде моделдерди тууралоо үчүн:
+
+- secr.fit() тууралоо функциясын колдонуңуз
+- моделди тууралоо үчүн талап кылынган төмөнкү үч объектини бериңиз:
+    - capthist объектиси (capthist=)
+    - моделди аныктаган тизме (model =)
+    - маска объектиси (mask=)
+
+```{r, size="scriptsize", eval=FALSE}
+mod <- secr.fit(capthist=, # capthist объектиси
+                model=,    # моделдин спецификациясы
+                mask=)     # маска
+```
+
+## secr.fit ичинде SCR моделин аныктоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Моделдин компоненттери ар бир компонент үчүн сызыктуу предикторду аныктайт:
+
+- 3 формуласы бар тизме: list(D~, lambda0~, sigma~)
+    - D~: жыштыктын өзгөрмөлүүлүгүн сүрөттөгөн модель
+    - lambda0~: жолугушуунун базалык жыштыгынын өзгөрмөлүүлүгүн сүрөттөгөн модель
+    - sigma~: sigmaнын өзгөрмөлүүлүгүн сүрөттөгөн модель
+- базалык жыштык жана базалык табуу модели model = list(D~1, lambda0~1, sigma~1) менен берилет. Бул төмөнкүнү белгилейт:
+
+$$\text{log}(D(s_i)) = \beta_0 \quad
+\text{log}(\lambda_0) = \alpha_0 \quad
+\text{log}(\sigma) = \gamma_0$$
+
+- логарифмдер жыштык жана табуу жыштыктары оң болушун камсыз кылуу үчүн колдонулат.
+
+## Нөлдүк моделди тууралоо - SCR~0~
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Памир - Алай маалыматтарына нөлдүк SCR моделин тууралайлы:
+
+```{r, size = "scriptsize", output.lines=14, warning=FALSE, message = FALSE}
+sl_mod <- secr.fit(capthist = sl_ch,
+                     model = list(D~1, lambda0~1, sigma~1), 
+                     mask = sl_mask,
+                     detectfn = "HHN",
+                     trace = FALSE)
+```
+
+## Нөлдүк моделди тууралоо - SCR~0~
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Моделдин кыскача мазмунун көрүү үчүн анын атын жазыңыз:
+
+```{r,eval=TRUE, size="scriptsize", output.lines=15}
+sl_mod # 3төн 1-бөлүгү
+```
+
+## Нөлдүк моделди тууралоо - SCR~0~
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Моделдин кыскача мазмунун көрүү үчүн анын атын жазыңыз:
+
+```{r,eval=TRUE, size="scriptsize", output.lines=16:31}
+sl_mod # 3төн 2-бөлүгү
+```
+
+\scriptsize
+Чыгаруунун мааниси: жаныбарлар - 9; табуулар - 68; мезгилдер - 1; эсептөө модели - Пуассон; масканын аянты - 1 076 400 га; табуу функциясы - жарым нормалдуу тобокелдик (hazard halfnormal); параметрлердин саны - 3; логарифмдик ыктымалдуулук, AIC жана AICc.
+
+## Нөлдүк моделди тууралоо - SCR~0~
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Моделдин кыскача мазмунун көрүү үчүн анын атын жазыңыз:
+
+```{r,eval=TRUE, size="tiny", output.lines=32:48}
+sl_mod # 3төн 3-бөлүгү
+```
+
+\scriptsize
+Чыгаруунун бөлүктөрү: бета параметрлери (коэффициенттер, байланыш шкаласында); бета параметрлеринин дисперсия-ковариация матрицасы; ковариаттардын базалык деңгээлинде бааланган тууралган (чыныгы) параметрлер. lcl/ucl - ишеним интервалынын төмөнкү/жогорку чектери.
+
+## secr иш тартиби {.t}
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-0.5cm, yshift=-0.5cm] at (current page){
+\includegraphics[height=1.6in]{../../figures/secr}};
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[xshift=-4.38cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.19\textwidth}
+       {\textbf{\texttt{secr}ге чейин}}
+      \end{minipage}};
+\node[xshift=-1.7cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.26\textwidth}
+       {\textbf{\texttt{secr} форматтоо}}
+      \end{minipage}};
+\node[xshift=1.2cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.23\textwidth}
+       {\textbf{Моделди тууралоо}}
+      \end{minipage}};      
+\node[xshift=3.67cm, yshift=-0.2cm, draw=black,fill=blue!10,
+      fill opacity = 0.3, text opacity = 1, shape=rectangle, 
+      rounded corners=1.5] at (current page){
+      \begin{minipage}[t][4.4cm][t]{0.18\textwidth}
+       {\textbf{Жыйынтык чыгаруу}}
+      \end{minipage}};      
+\end{tikzpicture}
+
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=south, yshift=0.37cm, align=left, text width=0.87\paperwidth, font=\scriptsize] at (current page.south) {Схемадагы жазуулар: «Pre-secr» - secrге чейинки даярдоо; «secr formatting» - secr форматына келтирүү; «Model fitting» - моделди тууралоо; «Inference» - жыйынтык чыгаруу; print, coef, predict, derived, confint, AIC, plot, etc. - натыйжаларды иштетүү функциялары.};
+\end{tikzpicture}
+
+## Жыштыкты моделдөө - рельефтин тегиз эместиги
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Жыштык үчүн моделди аныктаңыз:
+
+$$\text{log}(D(s_i)) = \beta_0 + \beta_1\,\text{tri}(s_i)$$
+
+```{r, size="scriptsize"}
+sl_mask <- addCovariates(sl_mask, tri_raster, columns = "tri")
+mask_data <- covariates(sl_mask)
+```
+
+- жыштык рельефтин тегиз эместигине (TRI) жараша өзгөрөт
+- TRI масканын ар бир чекити үчүн жергиликтүү рельеф растрынан берилет
+- формуланын синтаксиси: D~tri
+
+## Маска боюнча рельефтин тегиз эместиги
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Масканын ар бир чекитиндеги TRI, фотокапкандардын жайгашкан жерлери менен:
+
+```{r, size="scriptsize", fig.align="center", fig.width=7, fig.height=4.5, out.width="92%", out.height="1.63in"}
+covariates(sl_mask)$TRI <- covariates(sl_mask)$tri
+plot(sl_mask, covariate = "TRI", dots = FALSE, breaks = 6)
+plot(sl_traps, add = TRUE)
+```
+
+\scriptsize
+Графикте: TRI - рельефтин тегиз эместигинин индекси (0–140); жашыл -тегизирээк, кызгылт - тегиз эмес рельеф; кызыл крестиктер - фотокапкандар.
+
+## Жыштык ковариатын тууралоо - SCR_tri
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Жыштыгы рельефтин тегиз эместигине жараша өзгөргөн моделди тууралайлы:
+
+```{r, size="scriptsize", output.lines=14}
+sl_mod_tri <- secr.fit(capthist = sl_ch,
+                      model = list(D~tri, lambda0~1, sigma~1),
+                      mask = sl_mask,
+                      detectfn = "HHN",
+                      start = sl_mod,
+                      method = "Nelder-Mead",
+                      trace = FALSE)
+```
+
+## Моделдерди салыштыруу - AIC()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Туруктуу жыштыкты рельефтин тегиз эместигине жараша өзгөргөн жыштык менен салыштырыңыз:
+
+```{r, size="scriptsize"}
+AIC(sl_mod, sl_mod_tri)
+```
+
+- кичирээк AIC жакшыраак колдоого ээ моделди көрсөтөт
+- рельеф модели бир кошумча параметрди баалайт
+
+## Табууну моделдөө - фотокапкандын түрү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Жолугушуунун базалык жыштыгы үчүн моделди аныктаңыз:
+
+$$\text{log}(\lambda_0) = \alpha_0 + \alpha_B\,\text{camera type}$$
+
+```{r, size="scriptsize"}
+sl_mod_camera <- secr.fit(capthist = sl_ch,
+                         model = list(D~tri, lambda0~camera_type, sigma~1),
+                         mask = sl_mask,
+                         detectfn = "HHN",
+                         start = sl_mod_tri,
+                         method = "Nelder-Mead",
+                         trace = FALSE)
+```
+
+- A жана B фотокапкандарынын түрлөрүн салыштырыңыз (A - салыштыруу деңгээли)
+- D~tri жана sigma~1 сактаңыз
+
+## Табууну моделдөө - сууга чейинки аралык
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+$$\text{log}(\lambda_0) = \alpha_0 + \alpha_1\,\text{d2water}$$
+
+```{r, size="scriptsize"}
+sl_mod_water <- secr.fit(capthist = sl_ch,
+                        model = list(D~tri, lambda0~d2water, sigma~1),
+                        mask = sl_mask,
+                        detectfn = "HHN",
+                        start = sl_mod_tri,
+                        method = "Nelder-Mead",
+                        trace = FALSE)
+```
+
+Сууга чейинки аралык километр менен берилет:
+
+## Табуу моделдерин салыштыруу - AIC()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Жыштык жана табуу моделдерин салыштырыңыз:
+
+```{r, size="scriptsize"}
+AIC(sl_mod, sl_mod_tri, sl_mod_camera, sl_mod_water)
+```
+
+- табуу моделдери D~tri жана sigma~1 сактайт
+- фотокапкандын түрүн же сууга чейинки аралыкты кошуу колдоону жакшыртабы?
+
+## secr пакетиндеги натыйжаларды иштетүү функциялары
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Моделдин натыйжалары менен иштөө үчүн бир катар жардамчы функциялар:
+
+- байланыш шкаласындагы баалоолорду жана алардын белгисиздигин алуу: ?coef()
+- чыныгы шкаладагы баалоолорду жана алардын белгисиздигин алуу: ?predict()
+- аймак үчүн популяциянын көлөмүн эсептөө: region.N()
+- баалоолордун негизинде табуу функциясынын графигин түзүү: plot()
+- бааланган $\mathbf{s}_i$ үчүн ыктымалдык контурларынын графигин түзүү: fxi.contour()
+- … натыйжаларды иштетүүнүн башка функциялары (?secr)
+
+## Параметрлердин баалоолорун алуу - coef(), predict() жана region.N()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Байланыш шкаласындагы баалоолор жана белгисиздик: coef() coef(sl_mod)
+
+```{r, size="scriptsize"}
+coef(sl_mod)
+```
+
+Жооп шкаласындагы баалоолор жана белгисиздик: predict() predict(sl_mod)
+
+```{r, size="scriptsize"}
+predict(sl_mod)
+```
+
+## Эң жакшы модель - coef()
+
+\scriptsize
+\setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+D~tri, lambda0~camera_type, sigma~1 үчүн байланыш шкаласындагы баалоолор:
+
+```{r, size="scriptsize"}
+coef(sl_mod_camera)
+```
+
+- D.tri: рельефтин тегиз эместигинин бир бирдигине туура келген логарифмдик жыштыктын өзгөрүшү
+- lambda0.camera_typeB: Aга салыштырмалуу B үчүн жолугушуу жыштыгынын логарифминин өзгөрүшү
+
+B фотокапкандын жолугушуунун базалык жыштыгы A фотокапкандыкынан `r round(exp(coef(sl_mod_camera)["lambda0.camera_typeB", "beta"]), 1)` эсе жогору.
+
+## Эң жакшы модель – predict()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Рельефтин тегиз эместиги жана фотокапкандардын түрлөрү боюнча жооп шкаласындагы баалоолор:
+
+```{r, size="scriptsize"}
+prediction_data <- expand.grid(tri = c(15, 35, 55),
+                               camera_type = c("A", "B"))
+predict(sl_mod_camera, newdata = prediction_data, se.fit = FALSE)
+```
+
+- жыштык рельефтин тегиз эместигине жараша өзгөрөт
+- фотокапкандын түрү жолугушуунун базалык жыштыгын (бир фотокапкан-күнгө) өзгөртөт
+- мейкиндиктик масштаб $\sigma$ эки фотокапкан түрү үчүн жалпы
+
+## Сандын баалоолорун алуу - region.N()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тууралоо маскасынын ичиндеги сан:
+
+```{r, size="scriptsize"}
+region.N(sl_mod_tri)
+```
+
+Памир-Алайдын бүт эсепке алуу аймагына экстраполяциялоо:
+
+- E.N - күтүлгөн сан: тууралган жыштык моделиндеги жаныбарлардын күтүлгөн саны.
+- R.N - ишке ашкан сан: ушул эсепке алуу учурунда иш жүзүндө болгон жаныбарлардын бааланган саны.
+- E.N табылган жаныбарлардын күтүлгөн санын, R.N иш жүзүндө табылгандардын санын колдонот.
+
+```{r, size="scriptsize"}
+pamir_alai_region <- readRDS("../../data/practical/pamir_alai_region.rds")
+region.N(sl_mod_tri, region = pamir_alai_region)
+```
+
+## Жыштык жана рельефтин тегиз эместиги - predict()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Рельефтин тегиз эместигинин ар кандай маанилериндеги жооп шкаласындагы жыштыктын баалоолору:
+
+```{r, size="scriptsize"}
+predict(sl_mod_tri, newdata = data.frame(tri = c(15, 35, 55)))
+```
+
+## Жыштык жана рельефтин тегиз эместиги
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Бааланган жыштык рельефтин тегиз эместигине жараша кантип өзгөрөт?
+
+```{r, echo=FALSE, fig.width=6, fig.height=4, out.width="92%", out.height="1.63in"}
+tri_values <- seq(quantile(mask_data$tri, 0.05),
+                  quantile(mask_data$tri, 0.95), length.out = 100)
+tri_predictions <- predict(sl_mod_tri, newdata = data.frame(tri = tri_values))
+density_est <- do.call(rbind, lapply(tri_predictions, function(x) x["D", ]))
+plot(tri_values, density_est$estimate * 10000, type = "l", lwd = 2,
+     xlab = "Terrain ruggedness (TRI)",
+     ylab = expression("Snow leopards per 100 " * km^2),
+     ylim = c(0, max(density_est$ucl * 10000)))
+polygon(c(tri_values, rev(tri_values)),
+        c(density_est$lcl, rev(density_est$ucl)) * 10000,
+        col = adjustcolor("steelblue", alpha.f = 0.2), border = NA)
+lines(tri_values, density_est$estimate * 10000, lwd = 2, col = "steelblue4")
+```
+
+\scriptsize
+Графиктеги жазуулар: «Snow leopards per 100 km²» - 100 км² туура келген илбирстер; «Terrain ruggedness (TRI)» - рельефтин тегиз эместиги (TRI); көк тилке - ишеним интервалы.
+
+## Табуу функциясынын графиги - plot()
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Тууралган жарым нормалдуу тобокелдик табуу функциясы:
+
+```{r, size="scriptsize", fig.align='center',fig.width=6,fig.height=5, warning=FALSE, out.width="92%", out.height="1.63in"}
+plot(x = sl_mod,                 # the fitted model
+     limits = TRUE,                # plot CIs
+     xval = seq(0,30000,length=60)) # limits of the x (distance) axis 
+```
+
+\scriptsize
+Графиктеги жазуулар: «Detection probability» - табуу ыктымалдыгы; «Distance (m)» - аралык (м); үзүк сызыктар - ишеним интервалдары.
+
+## Табуу функциялары - A жана B фотокапкандарынын түрлөрү
+
+\scriptsize
+\setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Эң жакшы моделди колдонуп, фотокапкандардын эки түрүн салыштырыңыз:
+
+```{r, echo=FALSE}
+par(mar = c(4, 4, 1, 1))
+```
+
+```{r, size="scriptsize", fig.align="center", fig.width=6, fig.height=4, out.width="92%", out.height="1.35in"}
+camera_types <- data.frame(tri = 35,
+                           camera_type = factor(c("A", "B")))
+distances <- seq(0, 30000, by = 500)
+plot(sl_mod_camera, newdata = camera_types[2, ], col = "red", xval = distances)
+plot(sl_mod_camera, newdata = camera_types[1, ], col = "blue",
+     xval = distances, add = TRUE)
+legend("topright", c("Camera A", "Camera B"),
+       col = c("blue", "red"), lty = 1, bty = "n")
+```
+
+\scriptsize
+Графиктеги жазуулар: «Camera A» - A фотокапканы (көк); «Camera B» - B фотокапканы (кызыл); «Detection probability» - табуу ыктымалдыгы; «Distance (m) - аралык (м).
+
+## Отчётто эмнени көрсөтүү керек
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+Пайдалуу отчётто төмөнкүлөр көрсөтүлөт:
+
+- Түр, эсепке алынуучу жаныбарлар, эсепке алуу аймагы жана күндөр.
+- Детекторлордун жайгашуусу, иш жүзүндөгү аракет, аныктоо ыкмасы, табылган особдордун саны жана мейкиндиктик кайра кармоолор.
+- Детектордун түрү, табуу функциясы жана жыштык менен табуунун моделдери; моделдерди салыштыруу, жыйналуучулукту (convergence) жана маска/буферге сезгичтикти текшерүү.
+- Бирдиктери менен жыштык, так картага түшүрүлгөн аймак үчүн сан жана ишеним интервалдары. Сан күтүлгөнбү же ишке ашканбы, көрсөтүңүз.
+- Божомолдор, аныктоонун белгисиздиги жана экстраполяциянын чектери.
+
+<!-- Adapted to SCR from the closing reporting slide in
+../../05_distance_sampling/02_lecture_practical/02_distance_sampling_practical.qmd.
+Method reference: Efford, secr overview and associated vignettes:
+https://cran.r-project.org/web/packages/secr/vignettes/secr-overview.pdf
+Keep reporting region distinct from the fitting mask; density units must be
+explicit, especially when converting secr's default per-hectare output.
+Report checks actually performed and unresolved limitations. The classroom
+dataset is simulated: its estimates are not population estimates for Kyrgyzstan. -->
+
+## Кошумча ресурстар
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+
+- Баштоо: https://cran.r-project.org/web/packages/secr/vignettes/secr-overview.pdf
+- Акысыз онлайн китеп: https://murrayefford.github.io/SECRbook/
+- Фотокапкандар менен SCR иш тартиби: https://github.com/iandurbach/scr-workflow
+- Документация жана иштелген мисалдар: https://www.otago.ac.nz/density/
+- Эсепке алууну пландоо: https://www.stats.otago.ac.nz/secrdesignapp/
+- PAWS колдонмолору жана ресурстары: https://globalsnowleopard.org/gslep-projects/paws/paws-resources/
+
+<!-- Official resources maintained by Murray Efford and collaborators.
+The Otago site links to package documentation, tutorials, example data,
+the SECR book and survey-design tools. Field-method reading, including PAWS,
+is listed at the end of the field-guidance section earlier in this practical. -->
+

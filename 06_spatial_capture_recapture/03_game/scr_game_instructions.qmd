@@ -1,0 +1,31 @@
+---
+title: "Snow leopard camera-trap game"
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: article
+    fontsize: 10pt
+    papersize: a4
+    geometry: margin=17mm
+---
+
+## Set up
+
+Tape a large sheet of paper to the floor. Draw 8–10 circles of the same size across the sheet. Number them and mark their centres. Each circle is a camera's detection zone. Gather a tape measure and about 20 wrapped sweets per snow leopard for 10 snow leopards. Keep extra sweets for the pilot.
+
+## Before class — instructors only
+
+Run a trial with about 20 sweets per leopard. Check how many of the 10 leopards are detected and how many are detected at two or more cameras. If few individuals are detected at multiple cameras, try a second handful per leopard or adjust the camera spacing and repeat the pilot. Clear the sheet before the class survey.
+
+## Run the survey
+
+1. Give each snow leopard an ID from 1 to 10. Toss a large handful of sweets of one colour for each animal, varying where you aim on the sheet between animals. Leave the toss locations unrecorded.
+2. Count the sweets of each leopard inside each circle. Each sweet inside a circle is **one encounter** for that leopard at that camera. Leave sweets outside the circles out of the encounter counts.
+3. If you reuse a colour, record the current leopard's counts and collect all sweets of that colour before tossing for the next leopard. Give the next leopard a new ID. **All ten tosses belong to occasion 1.** The cameras are count detectors, so a leopard can have several encounters at one camera in that occasion.
+
+## Record the data
+
+- **Encounters.** Tally the count for each leopard at each camera, including zeros. For `game_captures.csv`, enter one row per encounter with `session` = 1, the leopard `id`, `occasion` = 1 and the camera `trap` ID. A count of three gives three identical rows; a count of zero gives no rows.
+- **Camera locations.** Choose any origin and use the same two perpendicular axes for the whole sheet. Measure `x` and `y` to the **centre** of each circle. In `game_traps.csv`, enter one row per camera with its `trap` ID, coordinates in metres and `effort` = 1 for the single occasion. Include cameras with zero encounters.
+
+Compare how many leopards were detected with the 10 that were present. With this small sample, estimates can be imprecise, especially if few leopards are detected at more than one camera.

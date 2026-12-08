@@ -1,0 +1,1079 @@
+---
+title: Аралык боюнча эсепке алуу - практикалык сабак
+subtitle: Биологиялык ар түрдүүлүктү мониторингдөө курсу, 5-модуль
+mainfont: Arial
+sansfont: Arial
+monofont: Menlo
+fontsize: 10pt
+format:
+  beamer:
+    theme: metropolis
+    incremental: false
+    slide-level: 2
+    pdf-engine: xelatex
+    syntax-highlighting: tango
+    include-in-header:
+      text: |
+        \usepackage{tikz}
+        \usetikzlibrary{arrows.meta,positioning,calc}
+        \definecolor{bl}{rgb}{0.16,0.32,0.75}
+        \definecolor{rd}{rgb}{0.82,0.1,0.26}
+        \definecolor{grn}{rgb}{0.55,0.71,0.0}
+        \providecommand{\hib}[1]{\textcolor{bl}{#1}}
+        \providecommand{\hir}[1]{\textcolor{rd}{#1}}
+        \providecommand{\hig}[1]{\textcolor{grn}{#1}}
+        \setbeamertemplate{title page}{%
+          \centering
+          \includegraphics[width=0.27\textwidth,height=1.1cm,keepaspectratio]{../../../logos/01-standard-black-text.png}\hfill
+          \includegraphics[width=0.40\textwidth,height=1.1cm,keepaspectratio]{../../../logos/creem-long.png}\hfill
+          \includegraphics[width=0.19\textwidth,height=1.1cm,keepaspectratio]{../../../logos/SLT-Logo-2016-300dpi-Regular.jpg}\par
+          \vspace{0.35cm}
+          {\LARGE\inserttitle\par}
+          \vspace{0.35cm}
+          {\normalsize\insertsubtitle\par}
+          \vspace{0.25cm}
+          {\small БУУӨП-ГЭФ\par}
+          \vspace{0.15cm}
+          {\small «Кыргызстандын түштүгүндөгү өзгөчө баалуу тоо экосистемаларын коомчулук деңгээлинде интеграцияланган башкаруу аркылуу көп тараптуу экологиялык пайда алуу»\par}
+          \vfill
+          {\fontsize{6}{7}\selectfont
+          \textcopyright{} 2026 Сент-Эндрюс университети (Экологиялык жана чөйрөлүк моделдөө боюнча изилдөөлөр борбору, CREEM) жана Snow Leopard Trust, БУУӨП-ГЭФтин «Памир-Алай» долбоорунун алкагында иштелип чыккан. Бул материалды CC BY 4.0 лицензиясынын шарттарына ылайык таратууга жана өзгөртүп иштеп чыгууга болот. Мында баштапкы булакка шилтеме сакталып, киргизилген өзгөртүүлөр көрсөтүлүшү керек.\par}
+        }
+classoption: c
+urlcolor: teal
+---
+
+```{r setup, include=FALSE}
+# Field context: Davletbakov (2026), Monitor Lizard_AD.docx;
+# Davletbakov & Koshkin (2026), ENG_Golden Eagle_Methodological recommendations_AD.docx;
+# Review of national methodologies.docx, sections 4 and 6, in ../slt_material.
+# Tutorials informed by CREEM online-course modules 2, 3, 5, 6 and 8.
+# All maps, survey records and numerical results are hypothetical/simulated.
+# No source protocol is presented as an existing distance sampling design.
+library(Distance)
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.align = "center", dev = "pdf", fig.width = 6.5,
+                      fig.height = 2.5, out.width = "85%",
+                      size = "scriptsize")
+chunk_hook <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(chunk = function(x, options) {
+  out <- chunk_hook(x, options)
+  if (options$echo && options$size == "footnotesize")
+    paste0("\n\\footnotesize\n\n", out, "\n\\normalsize\n") else out
+})
+bl <- rgb(0.16, 0.32, 0.75)
+rd <- rgb(0.82, 0.1, 0.26)
+grn <- rgb(0.55, 0.71, 0.0)
+style_plot <- function(mfrow = c(1, 1)) {
+  par(mfrow = mfrow, mar = c(3.5, 3.6, 1.5, 0.7),
+      mgp = c(2.2, 0.65, 0), las = 1, bty = "l", cex = 0.9)
+}
+compact_results <- function(x, digits = 1) {
+  knitr::kable(x[, c("Estimate", "lcl", "ucl", "cv")], digits = c(digits, digits, digits, 2),
+               col.names = c("Баалоо", "95% ИИ: төмөнкү", "95% ИИ: жогорку", "CV"),
+               row.names = FALSE, format = "latex", booktabs = TRUE)
+}
+fmt <- function(x, digits = 1) format(round(x, digits), nsmall = digits, big.mark = ",")
+preview_m <- read.csv("../../data/monitor_line_transects.csv")
+preview_e <- read.csv("../../data/golden_eagle_point_transects.csv")
+```
+
+## Эки гипотетикалык колдонуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\scriptsize
+
+|  | Чөл эчкемери | Бүркүт |
+| :--- | :--- | :--- |
+| Ыкма | Жөө сызыктуу трансекталар | Кыймылсыз чекиттик трансекталар |
+| Аралык | Сызыкка перпендикулярдуу | Чекиттен радиалдык |
+| Негизги көнүгүү | R тилинде толук талдоо | Ошол эле иш тартибин ыңгайлаштыруу |
+| Баалоо объектиси | Жер бетиндеги жеткиликтүү жаныбарлар | «Ирмемдик сүрөт» учурундагы жеткиликтүү канаттуулар |
+
+\vspace{0.1cm}
+Бардык жазуулар, карталар жана сандык натыйжалар - симуляцияланган окуу мисалдары. Алар Кыргызстан үчүн баалоолор эмес, ал эми көрсөтүлгөн эсепке алуу аракети сунуш эмес.
+
+Биз мониторингдин колдонуудагы протоколдорунун бөлүктөрүн ыңгайлаштырабыз; бул жерде сүрөттөлгөн аралык боюнча эсепке алуулар - гипотетикалык толуктоолор.
+
+
+# 1-мисал: чөл эчкемери
+
+
+
+## Эчкемерди эсепке алуунун колдонуудагы протоколунан баштайлы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+:::: {.columns}
+::: {.column width="55%"}
+\small
+Протокол төмөнкүлөрдү айкалыштырат:
+
+- 20 - 30 м эсепке алуу тилкеси менен ыктымал жашоо чөйрөлөрү аркылуу визуалдык маршруттар.
+
+- Күнү, GPS координаттары, особдордун саны, жашы, жүрүм-туруму, жашоо чөйрөсү жана фотосүрөттөр.
+
+- Издерди жана ийиндерди өзүнчө каттоо.
+
+:::
+::: {.column width="45%"}
+\begin{center}
+\includegraphics[width=\textwidth,height=0.48\textheight,keepaspectratio]{../../figures/desert-monitor-davletbakov.jpg}
+
+\footnotesize Photo: A. Davletbakov
+\end{center}
+:::
+::::
+
+Аралык боюнча эсепке алуу үчүн репрезентативдүү сызыктарды, өлчөнгөн эсепке алуу аракетин жана аралыктарды кошуу керек.
+
+\footnotesize
+Булак: Davletbakov (2026).
+
+
+## Популяцияны жана эсепке алуунун чектерин аныктаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+Окуу суроосу: биздин стандартташтырылган жазгы эсепке алуу мезгилинде жер бетинде канча эчкемер жеткиликтүү?
+
+:::: {.columns}
+::: {.column width="57%"}
+\small
+- Түштүктөгү тоо этегиндеги жашоо чөйрөлөрүндө аянты 100 км² болгон бир гипотетикалык аймакты картага түшүрүңүз.
+
+- Эсепке алынуучу жаныбарларды аныктаңыз, мисалы, бардык курактагы таанылуучу чөл эчкемерлери.
+
+- Салыштырууга боло турган мезгилди, убакытты жана аба ырайынын шарттарын тандаңыз.
+
+- Баш калкалоочу жайлардагы жаныбарлар жеткиликтүү жаныбарлардын бул баалоосуна кирбей турганын көрсөтүңүз.
+:::
+::: {.column width="43%"}
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[scale=0.62]
+\fill[grn!12] (0,0) rectangle (5,5);
+\draw[thick] (0,0) rectangle (5,5);
+\node[align=center] at (2.5,2.5) {100 км$^2$ гипотетикалык\\эсепке алуу аймагы};
+\draw[<->] (0,-0.4)--node[below,font=\small]{10 km}(5,-0.4);
+\end{tikzpicture}
+\end{center}
+```
+:::
+::::
+
+<!-- The protocol describes rare, fragmented southern occurrences, including
+Batken and Fergana foothills. No actual site polygon or local density is claimed.
+The conditional target requires standardised activity conditions and perfect
+near-line detection among available animals; it is not all living monitors. -->
+
+
+\scriptsize
+
+## Сызыктарды жаныбарларды издөөдөн мурун тандаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+:::: {.columns}
+::: {.column width="57%"}
+\small
+- Сызыктарды белгиленген аймак боюнча кокус жайгаштырыңыз.
+
+- Ачык жана бадалдуу участокторду, анын ичинде жаныбарлар кездешпеген белгилүү аймактарды - жерлерди кошуңуз.
+
+- Кире бериш жолдорду сызыктарды тандагандан кийин пландаңыз; сызыктарды үмүттүү издерге жылдырбаңыз.
+
+- Жеткиликсиз бөлүктөрдү каттап, аларга кайра барыңыз же алдын ала макулдашылган алмаштыруу эрежесин колдонуңуз.
+
+Окуу маалымат топтому: ар бири 2 км узундуктагы 40 сызык. Схемада алардын бир бөлүгү гана көрсөтүлгөн.
+:::
+::: {.column width="43%"}
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[scale=0.68]
+\fill[grn!9] (0,0) rectangle (5,5);
+\fill[grn!25] (3,0) rectangle (5,5);
+\draw[thick] (0,0) rectangle (5,5);
+\draw[gray,dashed] (0,0.7)..controls (1.5,2) and (2,0.3)..(5,2.5);
+\foreach \x/\y in {0.3/4.2,2.3/4,3.9/3.2,0.5/2.3,2.2/2.4,3.6/1,1.1/0.4}{
+\draw[bl,very thick] (\x,\y)--+(0.8,0);}
+\node[font=\scriptsize] at (1.4,5.35) {Ачык участоктор};
+\node[font=\scriptsize] at (4,5.35) {Бадалдуу участоктор};
+\node[font=\scriptsize,align=center] at (2.5,-0.7) {Көк: тандалган сызыктар\\Үзүк сызык: кире бериш жол};
+\end{tikzpicture}
+\end{center}
+```
+:::
+::::
+
+<!-- Pure schematic, not generated GPS coordinates or the exact simulation design.
+Random placement matches the introductory encounter-rate variance estimator.
+Mapped habitat strata can be useful, but stratified estimation is not taught here. -->
+
+
+\scriptsize
+
+## Сыноо (пилоттук) эсепке алууну жүргүзүп, шарттарды стандартташтырыңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+- Ар кандай жашоо чөйрөлөрүн жана көрүнүү шарттарын камтыган бир нече сызыкты колдонуңуз.
+
+- Активдүүлүктү, сызыктын жанындагы табууну, аралыктардын тактыгын жана бир километрге кеткен убакытты текшериңиз.
+
+- Негизги эсепке алууга чейин түрдү аныктоону жана биринчи абалды каттоону машыктырыңыз.
+
+- Температураны, аба ырайын, баштоо/бүтүрүү убактысын жана байкоочуларды каттаңыз.
+
+- Негизги аракетти пландоо үчүн сыноо эсепке алуусундагы жолугушуу жыштыгын жана каалаган тактыкты колдонуңуз.
+
+Бул көнүгүүдө издөө ар бир тарапта 40м чейин жүргүзүлөт, ал эми талдоого ар бир тарапта 30м чейинки аралыктар кирет. Бул сыноо эсепке алуусунда текшерилүүчү маанилери мисал менен берилет.
+
+\alert{Протоколдогу тилкенин кеңдиги жана биздин кесүү аралыгыбыз - ар башка чоңдуктар.}
+
+<!-- Monitor protocol: spring/summer activity and reduced visibility while in
+shelters; the methodology review adds morning/evening surveys outside peak heat.
+Do not imply that these conditions guarantee every available animal is detected.
+The document's 20--30 m strip is not silently reinterpreted as a half-width. -->
+
+
+## Баштапкы абалга чейинки аралыкты өлчөңүз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+Бир калыпта басып, алдыңкы мейкиндикти карап чыгыңыз. Сүрөткө тартуу үчүн жакындаганга чейин эчкемер биринчи жолу табылган жерди каттаңыз.
+
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[x=0.8cm,y=0.8cm]
+\draw[->,very thick] (0,0)--(0,2.7) node[above,font=\small]{Line};
+\fill (0,0) circle (0.07) node[left,font=\small]{Observer};
+\fill[rd] (3.5,2) circle (0.09) node[right,font=\small]{Monitor};
+\draw[dashed] (0,0)--node[below right,font=\small]{Sighting distance $r$}(3.5,2);
+\draw[bl,thick] (0,2)--node[above,font=\small]{Perpendicular distance $x$}(3.5,2);
+\draw (0,1.75)--(0.25,1.75)--(0.25,2);
+\end{tikzpicture}
+\end{center}
+```
+
+$x$ түз каттаңыз же көрүү аралыгын жана сызыкка карата бурчту өлчөңүз. Мисалы, $r=20$ м жана $30^\circ$ бурч $x=20\sin(30^\circ)=10$ м берет.
+
+<!-- Angle measured from the forward direction of the line, not compass north.
+Use horizontal ground distance. Never measure the position reached after escape. -->
+
+
+\scriptsize
+Схемадагы жазуулар: «Line» - сызык; «Observer» - байкоочу; «Monitor» - эчкемер; «Perpendicular distance x» - перпендикулярдык аралык x; «Sighting distance r» - көрүү аралыгы r.
+
+## Жолугушууларды бирдей каттаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\scriptsize
+
+| Эсепке алуу жазуусу | Жаныбарды кездештирүүнүн жазуусу |
+| :--- | :--- |
+| Сызыктын идентификатору, күнү жана байкоочулар | Кездештирүүңүн уникалдуу идентификатору жана сызыктын идентификатору |
+| Башталышынын/аягынын GPS жана иш жүзүндөгү узундугу | Баштапкы абал жана перпендикулярдык аралык |
+| Баштоо/бүтүрүү убактысы жана шарттар | Түрдү аныктоо, жашы (ишенимдүү болсо), жүрүм-туруму |
+| Жашоо чөйрөсү жана аткаруу статусу | Фотосүрөткө шилтеме жана эскертүүлөр |
+
+\vspace{0.1cm}
+Бир жолугушууга бир жаныбарды эсептеңиз, бир өтүүдө бир жолу. Жаныбарды сүрөткө тартканда же анын артынан ээрчигенде кошумча табууларды түзбөңүз.
+
+Шектүү аныктоолорду текшерүү үчүн калтырыңыз. Жолугушуу үчүн аралыктын жоктугу - бул жетишпеген маалыматтардын маселеси, нөлдүк эсептөөнүн далили эмес.
+
+Кетерден мурун жолугушууларды жана эсепке алуу аракетин салыштырып, жетишпеген идентификаторлорду же өлчөө бирдиктерин оңдоп, бланктын, фотосүрөттөрдүн жана GPS тректеринин камдык көчүрмөлөрүн жасаңыз.
+
+
+## Эсепке алуу аракетин, анын ичинде жолугушуусуз сызыктарды сактаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+Эчкемерлер табылбаса да, иш жүзүндө изилденген узундукту каттаңыз. Үзгүлтүккө учураган эсепке алуу үчүн пландалган узундукту колдонбоңуз.
+
+| Сызык | Иш жүзүндөгү узундугу (км) | Табуулар | Статус |
+| :--- | :--- | :--- | :--- |
+| M001 | 2.0 | 2 | Аяктады |
+| M002 | 2.0 | 0 | Аяктады |
+| M003 | 1.3 | 1 | Үзгүлтүккө учурады: аба ырайы |
+
+Документтештирилген изилденген аракетти гана талдаңыз. Барылбаган сызыкты нөлдүк деп эсептебеңиз.
+
+R окуу файлында табуусуз аяктаган сызыктын бош `object` жана `distance` талаалары бар өзүнчө сабы бар.
+
+
+## Жеткиликтүүлүктү жана аралыктагы табууну бөлүңүз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+:::: {.columns}
+::: {.column width="62%"}
+Жер астындагы эчкемер анын ийини сызыктын үстүндө болсо да байкалбай калышы мүмкүн.
+
+\vspace{2em}
+
+- Биздин ийри сызык аралыкта байкалбай калган жеткиликтүү жаныбарлар үчүн оңдоо киргизет.
+
+- Ал баш калкалоочу жайларда канча эчкемер калганын баалабайт.
+
+- Издер жана ийиндер бар экендиктин пайдалуу өзүнчө далилдерин берет.
+
+- Бул талдоодо алар эчкемерлер менен кошумча жолугушуулар болуп саналбайт.
+
+- Биздин талдоо жеткиликтүү (жер бетиндеги) жаныбарлардын санын баалайт.
+
+:::
+::: {.column width="38%"}
+
+\begin{center}
+\includegraphics[width=\textwidth,height=0.48\textheight,keepaspectratio]{../../figures/monitor-tracks-davletbakov.png}
+
+\footnotesize Tracks: A. Davletbakov
+\end{center}
+:::
+::::
+
+<!-- Conventional g(0)=1 must hold for the conditional, available population.
+The protocol's claims about converting indirect sign counts into population
+size are not reproduced: a separate, validated relationship would be needed. -->
+
+
+## Жеткиликтүүлүктү жана аралыктагы табууну бөлүңүз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+:::: {.columns}
+::: {.column width="62%"}
+
+- Биздин талдоо жеткиликтүү (жер бетиндеги) жаныбарлардын санын баалайт.
+
+- Бардык тирүү эчкемерлерди баалоо үчүн кошумча маалымат керек.
+
+- Бул мониторингдин максаттарына жетүү үчүн зарылбы, ойлонуп көрүңүз.
+:::
+::: {.column width="38%"}
+
+\begin{center}
+\includegraphics[width=\textwidth,height=0.48\textheight,keepaspectratio]{../../figures/monitor-tracks-davletbakov.png}
+
+\footnotesize Tracks: A. Davletbakov
+\end{center}
+:::
+::::
+
+\vspace{2em}
+
+Издерге жана ийиндерге чейинки аралыктар өзүнчө аралык боюнча эсепке алуулар үчүн негиз боло алат, бирок алар тиричилик издеринин санын баалайт. Аларды жаныбарлар менен жолугушуулар жөнүндөгү маалыматтар менен аралаштырууга болбойт (эгер татаалыраак моделдер колдонулбаса).
+
+<!-- Conventional g(0)=1 must hold for the conditional, available population.
+The protocol's claims about converting indirect sign counts into population
+size are not reproduced: a separate, validated relationship would be needed. -->
+
+
+# Чөл эчкемери: R тилинде талдоо
+
+
+
+## Киргизилүүчү маалыматтардын форматы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+`monitor_line_transects.csv` файлы ар бир табуунун жанында эсепке алуу жөнүндө маалыматты камтыйт.
+
+\small
+
+| Мамыча | Мааниси |
+| :--- | :--- |
+| Region.Label, Area | Аймактын идентификатору жана км² менен аянты |
+| Sample.Label, Effort | Сызыктын идентификатору жана км менен иш жүзүндөгү узундугу |
+| object, distance | Жолугушуунун идентификатору жана м менен перпендикулярдык аралык |
+| habitat, status | Жашоо чөйрөсү (көрүнүүгө таасир этүүчү) жана эсепке алуунун аткаруу статусу |
+
+\vspace{0.1cm}
+Нөлдүк эсептөөсү бар сызык бош `object` жана `distance` менен бир жолу кездешет. 0 м аралык нөлдүк эсептөөнү эмес, сызыкта табылган жаныбарды билдирет.
+
+<!-- Flat-file conventions: Distance::ds and flatfile documentation.
+No size column: both examples count individuals, not groups. -->
+
+
+## Маалыматтарды импорттоо жана карап чыгуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r import-monitors, echo=TRUE}
+library(Distance)
+monitors <- read.csv("../../data/monitor_line_transects.csv")
+monitors$habitat <- factor(monitors$habitat)
+head(monitors[, c("Sample.Label", "Effort", "distance")], 4)
+```
+
+Бир сап, адатта, бир табууну билдирет; `nrow(monitors)` нөлдүк эсептөөлөрү бар толтургуч саптарды да эсептейт. Жолугушуулардын санын ``sum(!is.na(monitors$distance))`` жардамы менен эсептеңиз.
+
+
+## Маалыматтарды текшерүү жана эсепке алуу аракетин эсептөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r check-monitors, echo=TRUE}
+lines <- unique(monitors[, c("Sample.Label", "Effort")])
+stopifnot(!anyDuplicated(lines$Sample.Label))
+stopifnot(all(lines$Effort > 0))
+stopifnot(all(monitors$distance >= 0, na.rm = TRUE))
+sum(lines$Effort)
+sum(is.na(monitors$distance))
+```
+
+Симуляцияланган маалыматтар: `r nrow(lines)` сызык; `r sum(lines$Effort)` км изилденди; `r sum(is.na(monitors$distance))` сызыкта табуулар жок.
+
+Аракетти ар бир сызык үчүн бир жолу кошуңуз. `sum(monitors$Effort)` ар бир сызыкты ар бир жолугушуу үчүн кайра эсептейт. `ds()` функциясына берилүүчү маалыматтарда нөлдүк эсептөөлөрү бар саптарды сактаңыз.
+
+
+## Аралыктарды изилдеп, кесүүнү тандаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r monitor-histogram, echo=-1, fig.height=1.8}
+style_plot()
+w_monitor <- 30
+hist(monitors$distance, breaks = seq(0, 40, 5),
+     xlab = "Perpendicular distance (m)", main = "Simulated monitors",
+     col = "lightblue")
+abline(v = w_monitor, col = "red", lty = 2)
+```
+
+Кызыл сызык талдоонун чегин - ар бир тарапта 30м белгилейт. Андан ары `r sum(monitors$distance > w_monitor, na.rm=TRUE)` жолугушуу жайгашкан. `ds()` сызыктын эсепке алуу аракетин сактоо менен мындай жолугушууларды алып салат.
+
+Чекти өлчөөлөрдүн сапатына жана аралыктардын бөлүштүрүлүшүнө жараша тандаңыз; аны каалаган сандын баасын алуу үчүн гана тандабаңыз.
+
+
+\scriptsize
+Графиктеги жазуулар: «Simulated monitors» - симуляцияланган эчкемерлер; «Frequency» - жыштык; «Perpendicular distance (m)» - перпендикулярдык аралык (м).
+
+## Метрлерди, километрлерди жана чарчы километрлерди шайкеш келтириңиз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r line-conversion, echo=TRUE}
+line_units <- convert_units(
+  "meter", "kilometer", "square kilometer")
+```
+
+\small
+
+| Чоңдук | Бул көнүгүүдөгү бирдик |
+| :--- | :--- |
+| Перпендикулярдык аралыктар жана кесүү | Метр |
+| Сызыктын иш жүзүндөгү узундугу | Километр |
+| Аймактын аянты | Чарчы километр |
+| Көрсөтүлүүчү жыштык | км² жеткиликтүү жаныбарлар |
+
+\vspace{0.1cm}
+`line_units` ар бир моделге бериңиз. Туура эмес бирдиктер ишенимдүү көрүнгөн ийри сызыкты, бирок жыштыктын катуу ката баасын бериши мүмкүн.
+
+\footnotesize See https://distancesampling.org/Distance/reference/convert_units.html.
+
+
+## Жөнөкөй жарым нормалдуу моделди тууралоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r fit-monitor-hn, echo=TRUE, results='hide'}
+monitor_hn <- ds(monitors,
+  transect = "line", truncation = w_monitor,
+  key = "hn", adjustment = NULL,
+  convert_units = line_units, optimizer = "R")
+```
+
+- `"hn"` жарым нормалдуу ийри сызыкты тандайт.
+
+- `adjustment = NULL` базалык форманы оңдоочу мүчөлөрсүз тууралайт.
+
+- Файлдагы аймактын аянты жана эсепке алуу аракети жыштыкты жана санды баалоого мүмкүндүк берет.
+
+- `optimizer = "R"` R тууралоо алгоритмин колдонот.
+
+Толук натыйжаны көрүү үчүн `summary(monitor_hn)` колдонуңуз. Кийинки слайддарда анын маанилүү бөлүктөрүн тандайбыз.
+
+\footnotesize
+Иш тартиби distancesampling.org материалдары боюнча ыңгайлаштырылган.
+
+
+## Тууралган табуу ийри сызыгын изилдеңиз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r plot-monitor-hn, echo=-1, fig.height=2.3}
+style_plot()
+plot(monitor_hn, showpoints = FALSE, nc = 6,
+     xlab = "Perpendicular distance (m)")
+```
+
+```{r monitor-summary-values, include=FALSE}
+monitor_summary <- summary(monitor_hn)
+p_monitor <- monitor_summary$ds$average.p
+```
+
+Симуляцияланган натыйжа: 30м чегинде орточо табуу ыктымалдыгы жеткиликтүү жаныбарлардын болжол менен `r fmt(100 * p_monitor, 0)`% түзөт.
+
+Сызыктын жанындагы «ийинди» жана аралыктардын жалпы бөлүштүрүлүшүн текшериңиз. Жакшы көрүнгөн ийри сызык ийиндердеги жаныбарлар жеткиликтүү болгонун далилдей албайт.
+
+
+\scriptsize
+Графиктеги жазуулар: «Detection probability» - табуу ыктымалдыгы; «Perpendicular distance (m)» - перпендикулярдык аралык (м).
+
+## Ишенимдүү альтернативаны тууралоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r fit-monitor-hr, echo=TRUE, results='hide'}
+monitor_hr <- ds(monitors,
+  transect = "line", truncation = w_monitor,
+  key = "hr", adjustment = NULL,
+  convert_units = line_units, optimizer = "R")
+```
+
+```{r compare-monitor-curves, fig.height=2.0, out.width='94%'}
+style_plot(c(1, 2))
+plot(monitor_hn, showpoints=FALSE, nc=6, main="Half-normal", xlab="Distance (m)")
+plot(monitor_hr, showpoints=FALSE, nc=6, main="Hazard-rate", xlab="Distance (m)")
+```
+
+Эки модель тең бирдей маалыматтарды, аракетти жана 30м чекти колдонот. Алардын дал келүүсүн жана баалоолорун салыштырыңыз; ийри сызыкты ийкемдүү болгону үчүн гана тандабаңыз.
+
+
+\scriptsize
+Графиктердеги жазуулар: «Half-normal» - жарым нормалдуу; «Hazard-rate» - тобокелдик функциясы; «Detection probability» - табуу ыктымалдыгы; «Distance (m)» - аралык (м).
+
+## AIC боюнча салыштырмалуу колдоону салыштыруу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r monitor-aic, echo=TRUE}
+AIC(monitor_hn, monitor_hr)
+```
+
+```{r aic-values, include=FALSE}
+aic_simple <- AIC(monitor_hn, monitor_hr)
+aic_gap <- abs(diff(aic_simple$AIC))
+```
+
+Симуляцияланган натыйжа: AIC айырмасы `r fmt(aic_gap)` барабар. Жарым нормалдуу моделдин AIC төмөн, бирок моделдердин колдоосу абдан жакын.
+
+AIC бул талапкерлерди салыштырат. Ал моделдердин кайсынысы болбосун адекваттуу экенин жана талаа божомолдору аткарыларын айтпайт.
+
+
+## Дал келүүнү текшерүү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r monitor-gof, echo=-1, results='hide', fig.width=3, fig.height=3, out.width='38%'}
+style_plot()
+monitor_gof <- gof_ds(monitor_hn)
+```
+
+Q - Q графиги диагоналга жетишерлик жакын болушу керек. Критерийдин симуляцияланган p-мааниси: `r fmt(monitor_gof$dsgof$CvM$p, 2)`. Чоң p-маани моделдин туура экенин далилдебейт.
+
+Моделди жыйынтык чыгаруу үчүн колдонуудан мурун системалуу четтөөлөрдү, тегеректелген аралыктарды же нөлгө жакын табуулардын жетишсиздигин изилдеңиз.
+
+
+\scriptsize
+Графиктеги жазуулар: «Fitted cdf» - тууралган бөлүштүрүү функциясы; «Empirical cdf» - эмпирикалык бөлүштүрүү функциясы.
+
+## Жыштыкты жана санды алуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r monitor-estimates, echo=TRUE, results='hide'}
+monitor_D <- monitor_hn$dht$individuals$D
+monitor_N <- monitor_hn$dht$individuals$N
+```
+
+км² жеткиликтүү жаныбарлардын симуляцияланган жыштыгы:
+
+```{r monitor-density-table, results='asis'}
+compact_results(monitor_D, 2)
+```
+
+100 км² аймактагы жеткиликтүү жаныбарлардын симуляцияланган саны:
+
+```{r monitor-abundance-table, results='asis'}
+compact_results(monitor_N, 0)
+```
+
+`lcl` жана `ucl` ишенимдин төмөнкү жана жогорку чектерин берет. `cv` баалоого салыштырмалуу белгисиздикти өлчөйт; бул табуу ыктымалдыгы эмес. (ИИ - ишеним интервалы.)
+
+
+## Белгисиздикти чечмелөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r monitor-interval, fig.height=1.6}
+style_plot()
+plot(monitor_N$Estimate, 1, xlim = c(0, monitor_N$ucl * 1.1),
+     ylim = c(0.7, 1.3), pch = 16, col = bl, yaxt = "n",
+     xlab = "Simulated available-animal abundance", ylab = "")
+segments(monitor_N$lcl, 1, monitor_N$ucl, 1, col = bl, lwd = 3)
+points(monitor_N$Estimate, 1, pch = 16, col = bl, cex = 1.3)
+```
+
+Болжол менен `r fmt(monitor_N$Estimate, 0)` жеткиликтүү эчкемер деген баалоону 95% ИИ `r fmt(monitor_N$lcl, 0)` - `r fmt(monitor_N$ucl, 0)` менен беребиз.
+
+- Белгисиздик жолугушуу жыштыгынын өзгөрмөлүүлүгүн жана табуу моделин баалоону камтыйт.
+
+- Интервал репрезентативдүү эмес сызыктардан же нөлдүк аралыкта байкалбай калган жаныбарлардан келип чыккан четтөөнү эске албайт.
+
+- Кеңирээк интервалдар популяциянын өзгөрүүлөрүн айырмалоо мүмкүнчүлүгүн чектейт.
+
+
+\scriptsize
+Графиктеги жазуу: «Simulated available-animal abundance» - жеткиликтүү жаныбарлардын симуляцияланган саны.
+
+## Оңдолбогон эсептөө эмнени көрсөтмөк?
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r uncorrected-density, echo=TRUE, results='hide'}
+n_retained <- sum(monitors$distance <= w_monitor, na.rm = TRUE)
+strip_km2 <- 2 * w_monitor / 1000 * sum(lines$Effort)
+raw_density <- n_retained / strip_km2
+```
+
+```{r raw-corrected-plot, fig.height=1.8}
+style_plot()
+barplot(c(raw_density, monitor_D$Estimate),
+        names.arg = c("Count / strip area", "Detection corrected"),
+        col = c("grey65", bl), border = NA,
+        ylab = "Available animals per km2", main = "Simulated monitors")
+```
+
+Эки вариант тең бирдей калтырылган жолугушууларды жана изилденген тилкени колдонот. Модель издөө учурунда байкалбай калган жеткиликтүү жаныбарлар үчүн оңдоо кошот.
+
+
+\scriptsize
+Графиктеги жазуулар: «Simulated monitors» - симуляцияланган эчкемерлер; «Available animals per km²» - км² жеткиликтүү жаныбарлар; «Count / strip area» - эсептөө / тилкенин аянты; «Detection corrected» - табууга оңдоо менен.
+
+## Табуунун бир ковариатын кошуу
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r fit-monitor-covariate, echo=TRUE, results='hide'}
+monitor_cov <- ds(monitors,
+  transect = "line", truncation = w_monitor,
+  key = "hn", adjustment = NULL, formula = ~habitat,
+  convert_units = line_units, optimizer = "R")
+```
+
+```{r covariate-comparison, echo=TRUE}
+AIC(monitor_hn, monitor_cov)
+```
+
+Натыйжа: жашоо чөйрөсү AIC боюнча колдоону жогорулатат. Көңүл буруңуз: бул жерде ал табууну түшүндүрөт, ар бир жашоо чөйрөсүндөгү эчкемерлердин санынын модели эмес.
+
+Бул моделдин дал келүүсүн `plot(monitor_cov)` жана `gof_ds(monitor_cov)` жардамы менен текшериңиз.
+
+<!-- In simulation true available density is the same in both habitats; only
+half-normal scale differs. Pooled CDS illustrates approximate pooling robustness.
+A covariate model is an introductory extension, not stratified abundance inference.
+The half-normal remains the transparent main walkthrough, not claimed as final
+best model after adding habitat. Companion code includes all candidate outputs. -->
+
+
+# 2-мисал: бүркүт
+
+
+
+## Бүркүттү эсепке алуунун колдонуудагы протоколунан баштайлы
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+:::: {.columns}
+::: {.column width="56%"}
+\small
+Протокол байкоо үчүн үзгүлтүксүз токтоолор менен уя салуучу потенциалдуу жерлерди изилдөөнү камтыйт.
+
+- Токтоолордун ортосундагы аралык өрөөндүн кеңдигине жана рельефке көз каранды.
+
+- Карап чыгуу 5 мүнөттөн кем эмес, көбүнчө 15 - 30 мүнөт созулат.
+
+- Канаттуулар, конуучу жерлер жана уялар өзүнчө катталат.
+
+- Жолугушуу карточкасы радиалдык аралыкты жана азимутту мурунтан эле камтыйт.
+
+:::
+::: {.column width="44%"}
+\begin{center}
+\includegraphics[width=\textwidth,height=0.46\textheight,keepaspectratio]{../../figures/golden-eagle-davletbakov.jpg}
+
+\footnotesize Photo: A. Davletbakov
+\end{center}
+:::
+::::
+
+Аралык боюнча эсепке алуу үчүн биздин толуктообуз репрезентативдүү чекиттерди жана канаттуулардын «ирмемдик сүрөтүн» колдонот.
+
+\footnotesize
+Булак: Davletbakov & Koshkin (2026).
+
+
+## Чекиттик эсепке алуу эмнени баалай турганын аныктаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+Изилдөө суроосу: аянты 1000км² болгон гипотетикалык аймакта стандартташтырылган «ирмемдик сүрөт» учурунда жеткиликтүү бүркүттөрдүн жыштыгы кандай?
+
+- Ушул учурда таанылуучу айрым канаттууларды эсептөө.
+
+- Бул ээленген уялардын, уялаган жуптардын санынын же уялоонун ийгилигинин баасы эмес.
+
+- Уялар жана конуучу жерлер жөнүндөгү жазуулар колдонуудагы мониторинг программасында сакталат.
+
+- Кыркадан ары жашынган бүркүт аралык катталганы үчүн табылуучу болуп калбайт.
+
+Аймак үчүн баалоо репрезентативдүү чекиттерди жана нөлдүк аралыкка жакын жеткиликтүү жаныбарларды табуунун негиздүү моделин талап кылат.
+
+<!-- No claim that standard point DS can recover total eagle density in rugged
+Pamir-Alai terrain. Availability must be distinguished from declining detection
+with distance; spatially biased visible sectors cannot simply represent hidden
+sectors without additional design/model assumptions. -->
+
+
+## Чекиттерди тандоо жана көрүнүштү баалоо
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+:::: {.columns}
+::: {.column width="58%"}
+- Белгилүү уяларга барганга чейин чекиттерди бүт максаттуу аймак боюнча тандаңыз.
+
+- Чекиттерди эң жагымдуу конуучу жерлерге жылдырбастан, коопсуз жакындоону тандаңыз.
+
+- Сыноо эсепке алуусунда ар бир тегеректин кайсы бөлүгү көрүнөрүн аныктаңыз; рельефтин тоскоолдуктарын картага түшүрүңүз.
+
+- Байкоо сеанстарынын бири-бирин жабышынан жана бир эле канаттууну кайра каттоодон качыңыз.
+
+:::
+::: {.column width="42%"}
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[scale=0.6]
+\fill[bl!5] (0,0) circle (2.3);
+\draw[bl] (0,0) circle (2.3);
+\fill[gray!40] (0,0)--(1.3,1.9) arc (56:135:2.3)--cycle;
+\fill (0,0) circle (0.1);
+\node[font=\small,align=center] at (0.1,1.4) {Кырка менен\\жабылган};
+\node[font=\small,align=center] at (0,-1.2) {Көрүнгөн сектор};
+\node[font=\scriptsize,align=center] at (0,-3) {Жарым-жартылай жабылган тегерек\\толук изилденген тегерек эмес.};
+\end{tikzpicture}
+\end{center}
+```
+:::
+::::
+
+\vspace{1em}
+
+Биздин идеалдаштырылган көнүгүүдө ачык көрүнүш тегеректери бар 100 аяктаган чекит бар. Чыныгы программага көрүнүш туруктуу чектелген жерлерде башка ыкма керек болушу мүмкүн.
+
+<!-- Sector shown schematically; no sector-area correction is taught. A
+covariate or simply subtracting unseen area does not guarantee unbiased inference.
+The data generator assumes ideal full-circle coverage. -->
+
+
+\scriptsize
+
+## Канаттуулардын топтолуучу тизмесин эмес, «ирмемдик сүрөттү» колдонуңуз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+Гипотетикалык сыноо эсепке алуу үчүн туруктуу 2 мүнөттүк тынчтануу мезгилин, андан кийин канаттууларды издөө үчүн 5 мүнөттү, андан соң - бир белгиленген «ирмемдик сүрөттү» колдонуңуз.
+
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[x=0.8cm,y=0.7cm,>=Stealth]
+\draw[->,thick] (0,0)--(10,0);
+\foreach \x/\txt in {0/Келүү,2/{Издөөнүн\\башталышы},7/Ирмемдик сүрөт} {
+\draw (\x,0.12)--(\x,-0.12);
+\node[below,font=\small,align=center] at (\x,-0.2) {\txt};}
+\node[above,font=\small] at (1,0.1) {Тынчтануу};
+\node[above,font=\small] at (4.5,0.1) {Канаттууларды издөө};
+\node[above,font=\small] at (8.5,0.1) {Абалдарды ырастоо};
+\end{tikzpicture}
+\end{center}
+```
+
+Ар бир канаттуунун абалын ирмемдик сүрөт учурунда каттаңыз. Кийинчерээк учуп келген канаттууларды кошпоңуз. Бул убакыт тартибин сыноо эсепке алуусунда текшериңиз; бул бүркүттү эсепке алуунун бекитилген протоколу эмес.
+
+Уяларды максаттуу карап чыгууну өзүнчө жүргүзүңүз жана баштапкы протоколдун аба ырайы жана уяларды тынчсыздандыруу боюнча чектөөлөрүн сактаңыз.
+
+<!-- Snapshot approach: CREEM point-transect practical and field-method module;
+2+5 minutes is an explicit hypothetical choice, not quoted from CREEM or the
+national protocol. Follow the exact source restrictions in real nest work;
+no visits to nests with clutches/chicks under 15 days, weather-dependent limits. -->
+
+
+\scriptsize
+
+## Горизонталдык радиалдык аралыкты каттаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+:::: {.columns}
+::: {.column width="63%"}
+- Аралыкты чекиттен канаттуунун кийинки конуучу жерине эмес, ирмемдик сүрөт учурундагы абалына чейин өлчөңүз.
+
+- Жайгашкан жерди аныктоо үчүн аралык өлчөгүчтү/GPSти жана азимутту колдонуңуз; горизонталдык аралыкты колдонуңуз.
+
+- Жантык көрүү сызыгы же учуп бараткан канаттууга чейинки аралык автоматтык түрдө жер боюнча аралык болуп саналбайт.
+
+- Бул көнүгүүдө издөө 1200 м чейин жүргүзүлөт; талдоо - 1000 м радиуста.
+
+:::
+::: {.column width="37%"}
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[scale=0.4]
+\draw[bl] (0,0) circle (2.5);
+\fill (0,0) circle (0.1) node[below,font=\small]{Чекит};
+\fill[rd] (1.4,1.5) circle (0.1) node[above,font=\scriptsize]{Канаттуу};
+\draw[->,thick] (0,0)--node[above left,font=\scriptsize]{Радиалдык аралык}(1.4,1.5);
+\end{tikzpicture}
+\end{center}
+```
+:::
+::::
+
+\vspace{2em}
+
+Чоң, тез кыймылдаган канаттуулар абалды кылдат каттоону талап кылат. Эгер ирмемдик сүрөт учурундагы жайгашкан жерди ишенимдүү алуу мүмкүн болбосо, негизги маалыматтарды чогултууга чейин ыкманы кайра карап чыгыңыз.
+
+
+\scriptsize
+
+## Чекиттер боюнча аракетти жана өзүнчө жолугушууларды сактаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+\small
+
+| Эсепке алуу жазуусу | Кездешүүнүн жазуусу |
+| :--- | :--- |
+| Чекиттин идентификатору жана GPS, күнү, байкоочулар | Чекитке байланган канаттуунун уникалдуу идентификатору |
+| Убакыт тартиби, аткарылышы, көрүнүү жана аба ырайы | Ирмемдик сүрөт учурундагы радиалдык аралык жана азимут |
+| Бир аяктаган ирмемдик сүрөт: Effort = 1 | Түрдү аныктоо, жүрүм-туруму, фотосүрөт |
+
+\vspace{0.2cm}
+
+\footnotesize 
+Бош аяктаган чекит аракетке жана нөлдүк эсептөөсү бар толтургуч сапка салым кошот. Өткөрүлүп жиберилген же үзгүлтүккө учураган чекит - бул бош аяктаган чекит эмес. Аракет - бул байкоо мүнөттөрү эмес, аяктаган ирмемдик сүрөттөрдүн саны.
+
+Кийинки кайталанган эсепке алууларда чекиттердин жана барыштардын идентификаторлорун сактап, көз карандылыкты эске алыңыз; кайталанган талдоолорду жаңы көз карандысыз чекиттер катары бириктирбеңиз.
+
+
+## Чекиттик маалыматтарды импорттоо жана аралыктарды изилдөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r import-eagles, echo=-1, fig.height=1.7}
+style_plot()
+eagles <- read.csv("../../data/golden_eagle_point_transects.csv")
+points <- unique(eagles[, c("Sample.Label", "Effort")])
+stopifnot(nrow(points) == 100, all(points$Effort == 1))
+hist(eagles$distance, breaks = seq(0, 1200, 150),
+     xlab = "Radial distance (m)", main = "Simulated eagles",
+     col = "lightblue")
+```
+
+Жаныбарлардын кездешүүсүнүн саны адегенде өсүп, андан кийин азайышы мүмкүн: тышкы шакектердин аянты чоңураак. Бул гистограмма табуу ыктымалдыгынын графиги эмес.
+
+`r sum(is.na(eagles$distance))` аяктаган чекитте табуулар жок; моделди тууралоодо бул саптарды сактаңыз.
+
+
+\scriptsize
+Графиктеги жазуулар: «Simulated eagles» - симуляцияланган бүркүттөр; «Frequency» - жыштык; «Radial distance (m)» - радиалдык аралык (м).
+
+## Чекиттик моделди тууралоо жана эки графикти тең түзүү
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r fit-eagle, echo=TRUE, results='hide'}
+point_units <- convert_units("meter", NULL, "square kilometer")
+w_eagle <- 1000
+eagle_hn <- ds(eagles, transect = "point",
+  truncation = w_eagle, key = "hn", adjustment = NULL,
+  convert_units = point_units, optimizer = "R")
+```
+
+```{r eagle-two-views, fig.height=2.3, out.width='94%', out.height='1.13in'}
+style_plot(c(1, 2))
+plot(eagle_hn, showpoints = FALSE, main = "Detection probability")
+par(mar = c(3.5, 6, 1.5, 0.7))
+plot(eagle_hn, pdf = TRUE, showpoints = FALSE, ylab = "",
+     main = "Observed distance distribution")
+mtext("Probability density", side = 2, line = 4.3, las = 0)
+```
+
+`plot(eagle_hn, pdf = TRUE)` шакектердин аянтын жана табууну бириктирет: анын чокусу нөлдөн алыс болушу мүмкүн. Мамычалар масштабдалган жыштыктарды көрсөтөт; сол жактагы ийри сызык гана табуу ыктымалдыгы болуп саналат.
+
+
+\scriptsize
+Графиктердеги жазуулар: «Detection probability» - табуу ыктымалдыгы; «Observed distance distribution» - аралыктардын байкалган бөлүштүрүлүшү; «Probability density» - ыктымалдык жыштыгы; «Distance» - аралык.
+
+## Бүркүт боюнча натыйжаны текшерүү жана чечмелөө
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+```{r eagle-results, echo=TRUE, results='hide'}
+eagle_gof <- gof_ds(eagle_hn, plot = FALSE)
+eagle_D <- eagle_hn$dht$individuals$D
+eagle_N <- eagle_hn$dht$individuals$N
+```
+
+км² жеткиликтүү канаттуулардын симуляцияланган жыштыгы:
+
+```{r eagle-density-table, results='asis'}
+compact_results(eagle_D, 3)
+```
+
+Гипотетикалык аймактагы симуляцияланган сан: болжол менен `r fmt(eagle_N$Estimate, 0)` канаттуу, 95% ИИ `r fmt(eagle_N$lcl, 0)` - `r fmt(eagle_N$ucl, 0)`.
+
+Q - Q графигин `gof_ds(eagle_hn)` жардамы менен изилдеңиз. Эчкемердеги сыяктуу эле, акыркы моделди тандоодон мурун ишенимдүү альтернативаларды салыштырыңыз.
+
+\alert{Бул бүркүттүн жалпы санынын же уялоочу аймактардын санынын эмес, ирмемдик сүрөт учурундагы жеткиликтүү канаттуулардын баалоолору.}
+
+
+## Убакыттын өтүшү менен салыштырууга боло турган эсепке алууларды пландаңыз
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+- Ошол эле тандоо планын жана максаттуу аймакты сактаңыз.
+
+- Эсепке алууну салыштырууга боло турган мезгилде, убакыт аралыгында жана жаныбарлардын салыштырууга боло турган активдүүлүгүндө кайталаңыз.
+
+- Жашоо чөйрөсүнүн, көрүнүүнүн, байкоочулардын жана аракеттин өзгөрүүлөрүн жыл сайын каттаңыз.
+
+- Жаңы маалыматтар үчүн табууну кайрадан баалаңыз; ал туруктуу бойдон калды деп божомолдобоңуз.
+
+- Жеткиликтүү жаныбарлардын баасындагы белгисиздикти жана өзгөрүүлөрдү билдириңиз.
+
+Активдүү эчкемерлердин же көрүнгөн бүркүттөрдүн азыраак саны жеткиликтүүлүктүн өзгөрүшүн чагылдырышы мүмкүн. Бул баалоолордун тренди жеткиликтүүлүк салыштырууга боло турган же эске алынган экенинин кошумча далилдери болгондо гана жалпы сандын тренди болуп калат.
+
+
+## Баалоо жана ал сүрөттөгөн эсепке алуу жөнүндө отчёт
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+Пайдалуу отчётто төмөнкүлөр көрсөтүлөт:
+
+- Түр, аймак, күндөр жана жеткиликтүү жаныбарлардын максаттуу тобу.
+
+- Тандоо планы, аяктаган эсепке алуулардын саны жана иш жүзүндөгү аракет.
+
+- Аралыктар, өлчөө бирдиктери, кесүү жана текшерүүлөрү менен табуу модели.
+
+- Жыштык/сан, ишеним интервалы жана чектөөлөр.
+
+
+## Кошумча ресурстар
+
+\footnotesize
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+
+
+- Онлайн курс: https://distancesampling.org/online-course/
+
+- Distance пакетинин документациясы: https://distancesampling.org/Distance/reference/ds.html
+
+<!-- ## Now try for yourself -->
+
+<!-- Run `../code/distance_sampling_practical.R` for the analyses and -->
+<!-- `../code/simulate_distance_data.R` to reproduce the simulated datasets. -->
+
+<!-- \vspace{0.5em} -->
+<!-- **A. Monitors:** refit with a 25 m truncation distance. Keep all line effort. -->
+<!-- Compare the estimate and CI with the 30 m result; do not compare their AIC -->
+<!-- values because the retained datasets differ. -->
+
+<!-- \vspace{0.5em} -->
+<!-- **B. Eagles:** change `key = "hn"` to `key = "hr"`, keeping 1,000 m truncation. -->
+<!-- Compare AIC, plots, goodness of fit and density estimates. -->
+
+<!-- \vspace{0.5em} -->
+<!-- **Discuss:** would a better-fitting curve justify extrapolating from routes -->
+<!-- chosen because animals were already known to occur there? -->
+
+
+<!-- Expected discussion: stable estimates across reasonable truncations support
+robustness but do not validate placement/availability. Lower AIC on a different
+truncated dataset is not comparable. No fitting example silently drops zero effort. -->
+

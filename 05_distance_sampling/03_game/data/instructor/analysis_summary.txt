@@ -1,0 +1,14 @@
+All 50 animals are printed; students generate their own detections with dice.
+One transect; 7 unequal-width half-normal dice bands on each side.
+Band boundaries on A3 paper (mm): 0 21.76429 39.57143 53.42143 67.27143 85.07857 114.7571 138.5 
+Expected detections over repeated dice surveys: 20.33333 
+Full area: 0.7 km2; observable strip: 0.58 km2.
+  band animals probability
+1    1       4   1.0000000
+2    2       8   0.8333333
+3    3       5   0.6666667
+4    4       4   0.5000000
+5    5       5   0.3333333
+6    6      16   0.1666667
+7    7       8   0.0000000
+No pre-generated detections or fitted-model cards.

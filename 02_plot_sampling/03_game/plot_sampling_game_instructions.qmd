@@ -1,0 +1,114 @@
+---
+format:
+  pdf:
+    pdf-engine: xelatex
+    papersize: a4
+    geometry: margin=18mm
+    fontsize: 11pt
+---
+
+# Desert monitor plot survey
+
+Estimate how many desert monitors live on a landscape of 100 one-hectare plots. Each team surveys 20 plots and reports an estimated total and a 95% confidence interval.
+
+## Before class · Instructor
+
+Print pages 1–2 of this guide, one colour copy of `plot_sampling_map.pdf` (A3 landscape, actual size) and one `recording_sheet.pdf` (A4 portrait) per team. Make teams of 3–5. Assign half the teams Task A and half Task B. Within each task, cycle through sets A–D. Allow 25–35 minutes, plus 15–20 minutes for students new to R. Install the R package `survey` before class.
+
+## Survey · Students
+
+1. Choose a navigator, a counter and a recorder. Find your assigned list on page 2. Copy its 20 plot IDs onto your sheet before looking at the map.
+2. Locate each plot by column and row. For example, F07 is column F, row 07. Record the habitat as `open` for columns A–E or `green` for F–J.
+3. Count each lizard symbol in that cell once. Ask a teammate to check. Enter **0** for an empty surveyed plot. Revisit any missing count. Keep every assigned plot in the sample.
+4. Copy the three columns into a spreadsheet with the exact headings `plot_id`, `habitat` and `count`. Save as CSV with one row per plot and no totals row.
+
+## Estimate and compare · Students
+
+Open `code/task_A_srs.R` for Task A or `code/task_B_stratified.R` for Task B in RStudio. Run the script and choose your team's CSV. To practise with completed data, choose the file matching your task and set in `data/`, for example `task_B_set_C.csv`.
+
+Record the estimated total, standard error and both 95% confidence limits. Check the total by multiplying your mean count by 100. For Task B you can also multiply each habitat mean by 50 and add the two totals. Submit your results before the reveal.
+
+Compare teams with the same sampling effort. How many plots of each habitat did each team survey? Which intervals were narrower? What might account for the differences?
+
+\newpage
+
+# Assigned survey plots
+
+Use only the list for your task and set. Different teams may share plots.
+
+## Task A · Simple random sampling
+
+Each set contains 20 plots selected at random without replacement from all 100 plots.
+
+**Set A**  B10, G08, D10, G02, B07, G05, C10, H06, E05, B05, H02, J02, A06, F04, C04, B03, J03, H04, I01, C07
+
+**Set B**  H04, F05, D08, A07, D05, I02, C08, D06, F07, J02, I05, A05, D10, B09, B07, J01, A09, I08, C01, G01
+
+**Set C**  A07, D03, F05, H07, D06, B03, G03, A09, F03, H02, C01, B08, I02, J07, A10, J04, E10, A05, D07, B05
+
+**Set D**  D10, G08, I02, B06, I04, J06, D09, E05, A02, J10, I10, J02, H04, C03, F10, A10, D08, B05, G03, G06
+
+## Task B · Stratified random sampling
+
+Each set contains 10 plots selected at random without replacement from each habitat, giving 20 plots in total.
+
+**Set A**  F07, B08, C02, I10, I01, J04, J06, F08, B05, F03, E04, D05, H07, F02, E10, E01, D09, B02, I05, E07
+
+**Set B**  D03, H10, B08, D02, J04, B06, F01, E09, H08, F02, H04, E03, E06, G09, I09, F05, F09, C07, E04, B02
+
+**Set C**  D04, F04, I06, F10, G06, E02, E05, G01, J09, D07, D01, E08, A10, G09, I03, A07, B07, J04, I01, B09
+
+**Set D**  J03, A09, F03, I03, A03, D09, F06, D07, C04, F10, J04, H09, G10, G09, E05, A05, E09, J05, D05, A10
+
+\newpage
+
+# After submissions · Instructor
+
+Reveal the map total of **300 monitors**. The 50 open plots contain 180 monitors and the 50 green plots contain 120. Check individual counts against the matching example CSV and team estimates against `data/instructor/task_answers.csv`.
+
+Ask each team whether its interval includes 300. Both designs give every surveyed plot a weight of five. Task A estimates uncertainty from variation across all sampled plots. Task B fixes the number surveyed in each habitat and estimates uncertainty from variation within each habitat. Stratification can improve precision when habitat means differ. A single team's interval can still be wider than another team's.
+
+The scripts account for sampling without replacement. Across repeated samples, about 95% of intervals constructed this way should include the true total under the method's assumptions.
+
+## Recording sheet
+
+Print the following page separately for teams. The table contains one row for each surveyed plot.
+
+\newpage
+
+# Plot sampling recording sheet
+
+Team \rule{35mm}{0.4pt} \quad Task (A/B) \rule{12mm}{0.4pt} \quad Set (A–D) \rule{12mm}{0.4pt}
+
+Enter your assigned IDs (e.g. F07), habitat (`open` or `green`) and whole-number count. Include zeros. Copy only the table into your CSV.
+
+
+```{=latex}
+\begin{tabular}{|p{46mm}|p{46mm}|p{46mm}|}\hline
+\texttt{plot\_id} & \texttt{habitat} & \texttt{count} \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\rule{0pt}{6mm} & & \\\hline
+\end{tabular}
+```
+
+```{=latex}
+\noindent Estimated total \rule{17mm}{0.4pt}\quad SE \rule{17mm}{0.4pt}\quad 95\% interval \rule{17mm}{0.4pt} to \rule{17mm}{0.4pt}
+```
